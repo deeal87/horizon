@@ -1,0 +1,82 @@
+// HORIZON – Islands of Tomorrow
+#pragma once
+
+#include "GameFramework/Actor.h"
+#include "GameFramework/PhysicsVolume.h"
+#include "HorizonIsland.generated.h"
+
+class UProceduralMeshComponent;
+class UStaticMeshComponent;
+class UDirectionalLightComponent;
+class USkyAtmosphereComponent;
+class USkyLightComponent;
+class UExponentialHeightFogComponent;
+
+/** Water volume without brush. Characters use it while below SurfaceZ (see UHorizonCharacterMovementComponent). */
+UCLASS(NotPlaceable)
+class HORIZON_API AHorizonOceanVolume : public APhysicsVolume
+{
+	GENERATED_BODY()
+
+public:
+	AHorizonOceanVolume();
+
+	UPROPERTY(EditAnywhere, Category = "Ocean")
+	float SurfaceZ = 0.f;
+};
+
+/**
+ * Deterministic home island: terrain (with collision), ocean, sky and sun.
+ * Not replicated: every machine builds it locally from the replicated world seed, so the
+ * terrain is identical for movement prediction and costs no bandwidth.
+ */
+UCLASS(NotPlaceable)
+class HORIZON_API AHorizonIsland : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AHorizonIsland();
+
+	void Build(int32 InSeed);
+
+	/** Terrain height in cm (sea level = 0). Pure function of seed and position; used by server placement too. */
+	static float SampleHeight(int32 Seed, const FVector2D& Position);
+
+	/** Approximate slope in degrees at Position. */
+	static float SampleSlopeDegrees(int32 Seed, const FVector2D& Position);
+
+	/** A dry, flat beach point for player spawns. Index spreads multiple players. */
+	static FVector FindSpawnPoint(int32 Seed, int32 Index);
+
+	static constexpr float IslandRadius = 5200.f;
+	static constexpr float TerrainExtent = 9000.f;
+	static constexpr float SeaLevel = 0.f;
+
+private:
+	void BuildTerrain();
+	void BuildEnvironment();
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UProceduralMeshComponent> Terrain;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Water;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDirectionalLightComponent> Sun;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USkyAtmosphereComponent> Atmosphere;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USkyLightComponent> SkyLight;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UExponentialHeightFogComponent> Fog;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AHorizonOceanVolume> Ocean;
+
+	int32 Seed = 0;
+};

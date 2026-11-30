@@ -6,6 +6,7 @@
 #include "HorizonGameData.generated.h"
 
 class UStaticMesh;
+class UHorizonCustomizationCatalog;
 
 USTRUCT(BlueprintType)
 struct FHorizonItemStack
@@ -167,6 +168,11 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Content")
 	TArray<FHorizonBuildableDef> Buildables;
+
+	/** Character customization content. Missing/invalid → built-in prototype defaults. */
+	UPROPERTY(Config, EditAnywhere, Category = "Content")
+	TSoftObjectPtr<UHorizonCustomizationCatalog> CustomizationCatalog =
+		TSoftObjectPtr<UHorizonCustomizationCatalog>(FSoftObjectPath(TEXT("/Game/Horizon/Characters/DA_CustomizationCatalog.DA_CustomizationCatalog")));
 
 	/** Items granted to a player entering a world for the first time. */
 	UPROPERTY(Config, EditAnywhere, Category = "Content")

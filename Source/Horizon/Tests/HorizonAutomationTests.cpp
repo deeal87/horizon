@@ -6,6 +6,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Building/HorizonBuildComponent.h"
+#include "Character/HorizonAppearanceComponent.h"
+#include "Character/HorizonCustomizationCatalog.h"
+#include "Components/StaticMeshComponent.h"
 #include "Core/HorizonGameData.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/Engine.h"
@@ -370,6 +373,113 @@ bool FHorizonBuildValidationTest::RunTest(const FString&)
 	TW.Tick();
 	T = FTransform(Site);
 	TestTrue(FString::Printf(TEXT("Adjacent object allowed (%s)"), *Reason.ToString()), UHorizonBuildComponent::ValidatePlacement(TW.World, *Floor, T, nullptr, nullptr, Reason));
+	return true;
+}
+
+// ============================================================================ Customization
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHorizonCatalogTest, "Horizon.Customization.Catalog", HorizonTests::Flags)
+bool FHorizonCatalogTest::RunTest(const FString&)
+{
+	UHorizonCustomizationCatalog* Defaults = NewObject<UHorizonCustomizationCatalog>();
+	Defaults->ResetToPrototypeDefaults();
+	TArray<FText> Errors;
+	TestTrue(TEXT("Prototype defaults valid"), Defaults->Validate(Errors));
+	for (const FText& E : Errors)
+	{
+		AddError(E.ToString());
+	}
+
+	// Active catalog (asset if present) must be valid and append-only relative to the defaults.
+	const UHorizonCustomizationCatalog& Active = UHorizonCustomizationCatalog::Get();
+	Errors.Reset();
+	TestTrue(FString::Printf(TEXT("Active catalog valid (%s)"), *Active.GetPathName()), Active.Validate(Errors));
+	for (int32 I = 0; I < int32(EHorizonAppearanceSlot::Count); ++I)
+	{
+		const EHorizonAppearanceSlot Slot = EHorizonAppearanceSlot(I);
+		TestTrue(FString::Printf(TEXT("Slot %d keeps saved indices"), I), Active.GetOptionCount(Slot) >= Defaults->GetOptionCount(Slot));
+		for (int32 O = 0; O < Defaults->GetOptionCount(Slot); ++O)
+		{
+			const FHorizonAppearanceOption* A = Active.GetOption(Slot, O);
+			const FHorizonAppearanceOption* D = Defaults->GetOption(Slot, O);
+			if (A && D)
+			{
+				TestEqual(TEXT("Option order unchanged"), A->Id, D->Id);
+			}
+		}
+	}
+
+	// Every visible option has geometry (Voice and "no accessory" are allowed to be empty).
+	for (int32 I = 0; I < int32(EHorizonAppearanceSlot::Count); ++I)
+	{
+		const EHorizonAppearanceSlot Slot = EHorizonAppearanceSlot(I);
+		if (Slot == EHorizonAppearanceSlot::Voice)
+		{
+			continue;
+		}
+		for (int32 O = 0; O < Defaults->GetOptionCount(Slot); ++O)
+		{
+			const FHorizonAppearanceOption* Option = Defaults->GetOption(Slot, O);
+			if (!(Slot == EHorizonAppearanceSlot::Accessory && O == 0))
+			{
+				TestFalse(FString::Printf(TEXT("%s has parts"), *Option->Id.ToString()), Option->Parts.IsEmpty());
+			}
+		}
+	}
+
+	// Validation catches broken content.
+	UHorizonCustomizationCatalog* Broken = DuplicateObject(Defaults, GetTransientPackage());
+	Broken->Slots.RemoveAll([](const FHorizonAppearanceSlotDef& S) { return S.Slot == EHorizonAppearanceSlot::Eyes; });
+	Errors.Reset();
+	TestFalse(TEXT("Missing slot rejected"), Broken->Validate(Errors));
+	Broken = DuplicateObject(Defaults, GetTransientPackage());
+	Broken->Slots[1].Options[1].Id = Broken->Slots[0].Options[0].Id;
+	TestFalse(TEXT("Duplicate id rejected"), Broken->Validate(Errors));
+	Broken = DuplicateObject(Defaults, GetTransientPackage());
+	Broken->ColorSlots[0].Palette.Reset();
+	TestFalse(TEXT("Empty palette rejected"), Broken->Validate(Errors));
+
+	// Sanitize clamps untrusted indices into the catalog range.
+	FHorizonAppearance Look;
+	Look.Options.Init(250, int32(EHorizonAppearanceSlot::Count));
+	Look.Sanitize();
+	for (int32 I = 0; I < int32(EHorizonAppearanceSlot::Count); ++I)
+	{
+		TestTrue(TEXT("Option clamped"), int32(Look.Options[I]) < Active.GetOptionCount(EHorizonAppearanceSlot(I)));
+	}
+	Look.SetOption(EHorizonAppearanceSlot::HairStyle, -1);
+	TestEqual(TEXT("Stepper wraps backwards"), int32(Look.GetOption(EHorizonAppearanceSlot::HairStyle)), Active.GetOptionCount(EHorizonAppearanceSlot::HairStyle) - 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHorizonAppearanceBuildTest, "Horizon.Customization.AppearanceComponent", HorizonTests::Flags)
+bool FHorizonAppearanceBuildTest::RunTest(const FString&)
+{
+	FScopedTestWorld TW;
+	AActor* Owner = TW.World->SpawnActor<AActor>();
+	UHorizonAppearanceComponent* Body = NewObject<UHorizonAppearanceComponent>(Owner);
+	Owner->SetRootComponent(Body);
+	Body->RegisterComponent();
+
+	const UHorizonCustomizationCatalog& Catalog = UHorizonCustomizationCatalog::Get();
+	for (int32 Seed : {1, 2, 3, 42, 1337})
+	{
+		const FHorizonAppearance Look = FHorizonAppearance::MakeRandom(Seed);
+		Body->ApplyAppearance(Look);
+
+		TArray<FHorizonAppearancePart> Parts;
+		Catalog.GatherParts(Body->GetAppearance(), Parts);
+		int32 Expected = 0;
+		for (const FHorizonAppearancePart& P : Parts)
+		{
+			const int32 Limbs = (P.Joint == EHorizonBodyJoint::Arms || P.Joint == EHorizonBodyJoint::Legs) ? 2 : 1;
+			Expected += Limbs * (P.bMirrorY ? 2 : 1);
+		}
+		TArray<UStaticMeshComponent*> Meshes;
+		Owner->GetComponents(Meshes);
+		TestEqual(FString::Printf(TEXT("Seed %d: one mesh per catalog part"), Seed), Meshes.Num(), Expected);
+		TestTrue(TEXT("All meshes resolved"), Meshes.FindByPredicate([](const UStaticMeshComponent* M) { return !M->GetStaticMesh(); }) == nullptr);
+	}
 	return true;
 }
 

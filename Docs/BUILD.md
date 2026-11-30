@@ -16,6 +16,7 @@
 2. Erzeugt `/Game/Horizon/Materials/M_HorizonStylized` und `M_HorizonWater`. Das Spiel nutzt sie automatisch: matte Stylized-Oberflächen und transparentes Tiefenwasser mit Schaum. Ohne die Assets laufen engine-eigene Fallbacks (Farbbänder).
 3. Farben, Licht, Wolken und Post-Processing: *Project Settings → Game → Horizon Look*.
 4. Props/Gebäude (Platzhalter aus Grundformen): `Tools/Content/generate_game_data.py` bearbeiten → ausführen → schreibt `Config/DefaultGame.ini`.
+5. Charakter-Anpassung: `/Game/Horizon/Characters/DA_CustomizationCatalog` (Slots, Optionen, Paletten, Teile). Neu anlegen bzw. auf Prototyp-Werte zurücksetzen mit `Tools/Unreal/create_customization_catalog.py` oder im Asset per Button *Reset To Prototype Defaults*. Optionen nur **anhängen**, nie umsortieren/löschen – Profile speichern den Index. Fehlt das Asset oder ist es ungültig (*Validate Assets*), nutzt das Spiel die eingebauten Prototyp-Werte.
 
 ## Multiplayer lokal testen
 - Editor → Play-Optionen: *Number of Players* = 3, *Net Mode* = **Play Standalone**, *Run Under One Process* = aus.

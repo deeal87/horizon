@@ -11,7 +11,7 @@ class UStaticMeshComponent;
  * Builds the visible character from FHorizonAppearance. Used identically by player pawns,
  * the character-creator stage and (later) NPC residents.
  *
- * Prototype implementation: stylized primitive proxy with procedural limb swing.
+ * Parts come from UHorizonCustomizationCatalog (prototype: primitive shapes) with procedural limb swing.
  * Production: skeletal mesh slots driven by the same data (see TDD §6).
  */
 UCLASS(ClassGroup = (Horizon), meta = (BlueprintSpawnableComponent))

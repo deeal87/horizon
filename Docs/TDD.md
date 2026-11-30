@@ -126,7 +126,7 @@ Speicherpfad `Saved/SaveGames/Horizon/` (Windows: `%LOCALAPPDATA%/Horizon/Saved/
 
 - `FHorizonAppearance` (USTRUCT, repliziert, gespeichert): Name, Gender (nur Identität), Stimme (Typ, Tonhöhe), Größe, Statur, Gesichtsform/Augen/Nase/Mund (Indizes), Hautton/Haar-/Augenfarbe (`FLinearColor`), Frisur, Oberteil, Schuhe, Accessoire (Indizes + Farben).
 - Keine Kopplung: Gender beeinflusst weder Körper, Stimme, Kleidung noch Gameplay.
-- `UHorizonAppearanceComponent` baut den Körper modular aus Teilen und setzt Materialparameter. Prototyp: stilisierter Primitive-Proxy. Produktion: `USkeletalMeshComponent`-Slots (Leader-Pose / Skeletal Mesh Merge) mit Morph Targets für Gesicht/Statur, Teile über `UHorizonCustomizationCatalog` (Primary Data Asset, Soft-Refs, asynchron geladen). Die Datenstruktur bleibt identisch, Saves bleiben kompatibel.
+- `UHorizonAppearanceComponent` baut den Körper modular aus Teilen und setzt Materialparameter. Prototyp (implementiert): Teile aus `UHorizonCustomizationCatalog` (`DA_CustomizationCatalog`) als Grundformen je Gelenk, Farbquelle je Teil, Statur-Skalierung, Spiegelung; Katalog wird beim ersten Zugriff synchron geladen (klein, Engine-Shapes). Produktion: `USkeletalMeshComponent`-Slots (Leader-Pose / Skeletal Mesh Merge) mit Morph Targets für Gesicht/Statur, Teile über `UHorizonCustomizationCatalog` (Primary Data Asset, Soft-Refs, asynchron geladen). Die Datenstruktur bleibt identisch, Saves bleiben kompatibel.
 - Validierung: Server klemmt Werte (Größe 0.9–1.1, Indizes in Katalogbereich, Namenslänge).
 
 ## 7. NPC-Skalierung (Planung)

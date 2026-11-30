@@ -1,181 +1,43 @@
 // HORIZON – Islands of Tomorrow
 #include "Character/HorizonAppearanceComponent.h"
 
+#include "Character/HorizonCustomizationCatalog.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/Actor.h"
 #include "World/HorizonVisuals.h"
 
 namespace
 {
-	using ESlot = EHorizonAppearanceSlot;
-	using EColor = EHorizonColorSlot;
-
-	const TCHAR* const Cube = TEXT("/Engine/BasicShapes/Cube.Cube");
-	const TCHAR* const Sphere = TEXT("/Engine/BasicShapes/Sphere.Sphere");
-	const TCHAR* const Cylinder = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
-	const TCHAR* const Cone = TEXT("/Engine/BasicShapes/Cone.Cone");
-
-	/** Shapes are 100 cm primitives; Size is in cm for readability. */
-	FHorizonMeshPart Part(const TCHAR* Mesh, const FVector& Location, const FVector& Size, const FLinearColor& Color, const FRotator& Rotation = FRotator::ZeroRotator)
+	FLinearColor ResolveColor(const FHorizonAppearance& A, const FHorizonAppearancePart& P)
 	{
-		FHorizonMeshPart P;
-		P.Mesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(Mesh));
-		P.Location = Location;
-		P.Scale = Size / 100.f;
-		P.Rotation = Rotation;
-		P.Color = Color;
-		P.bCollision = false;
-		return P;
-	}
-
-	const FLinearColor White(0.95f, 0.95f, 0.93f);
-	const FLinearColor Dark(0.08f, 0.08f, 0.1f);
-	const FLinearColor Gold(0.95f, 0.75f, 0.3f);
-	const FLinearColor Lip(0.62f, 0.28f, 0.27f);
-
-	void TorsoParts(const FHorizonAppearance& A, float W, TArray<FHorizonMeshPart>& Out)
-	{
-		const FLinearColor Outfit = A.GetColor(EColor::Outfit);
-		const FLinearColor Accent = A.GetColor(EColor::Accent);
-		switch (A.GetOption(ESlot::Outfit))
+		switch (P.ColorSource)
 		{
-		case 1: // Hoodie
-			Out.Add(Part(Cylinder, {0, 0, 22}, {28 * W, 38 * W, 46}, Outfit));
-			Out.Add(Part(Sphere, {-13, 0, 47}, {18, 28, 18}, Outfit));
-			Out.Add(Part(Cube, {13 * W, 0, 12}, {6, 20 * W, 10}, Outfit * 0.85f));
-			break;
-		case 2: // Explorer jacket
-			Out.Add(Part(Cube, {0, 0, 22}, {26 * W, 36 * W, 45}, Outfit));
-			Out.Add(Part(Cube, {13 * W, 0, 22}, {2, 3, 44}, Accent));
-			Out.Add(Part(Cube, {0, 0, 45}, {24 * W, 30 * W, 5}, Accent));
-			break;
-		case 3: // Tunic
-			Out.Add(Part(Cone, {0, 0, 16}, {40 * W, 44 * W, 58}, Outfit));
-			Out.Add(Part(Cylinder, {0, 0, 6}, {29 * W, 33 * W, 5}, Accent));
-			break;
-		default: // Shirt
-			Out.Add(Part(Cylinder, {0, 0, 22}, {26 * W, 36 * W, 45}, Outfit));
-			break;
-		}
-		Out.Add(Part(Cylinder, {0, 0, -4}, {24 * W, 32 * W, 14}, Accent)); // hips / waistband
-		Out.Add(Part(Cylinder, {0, 0, 49}, {10, 10, 10}, A.GetColor(EColor::Skin)));
-		if (A.GetOption(ESlot::Accessory) == 3) // Scarf
-		{
-			Out.Add(Part(Cylinder, {0, 0, 48}, {20, 22, 8}, Accent));
-			Out.Add(Part(Cube, {9, 6, 36}, {3, 7, 20}, Accent));
+		case EHorizonPartColor::Skin: return A.GetColor(EHorizonColorSlot::Skin) * P.Color;
+		case EHorizonPartColor::Hair: return A.GetColor(EHorizonColorSlot::Hair) * P.Color;
+		case EHorizonPartColor::Eyes: return A.GetColor(EHorizonColorSlot::Eyes) * P.Color;
+		case EHorizonPartColor::Outfit: return A.GetColor(EHorizonColorSlot::Outfit) * P.Color;
+		case EHorizonPartColor::Accent: return A.GetColor(EHorizonColorSlot::Accent) * P.Color;
+		default: return P.Color;
 		}
 	}
 
-	void HeadParts(const FHorizonAppearance& A, TArray<FHorizonMeshPart>& Out)
+	FHorizonMeshPart ToMeshPart(const FHorizonAppearancePart& P, const FLinearColor& Color, float Build, bool bMirrored)
 	{
-		const FLinearColor Skin = A.GetColor(EColor::Skin);
-		const FLinearColor Hair = A.GetColor(EColor::Hair);
-		const FLinearColor Accent = A.GetColor(EColor::Accent);
-
-		static const FVector FaceScale[] = {{32, 32, 32}, {30, 30, 35}, {33, 33, 31}, {31, 32, 33}};
-		Out.Add(Part(Sphere, {0, 0, 8}, FaceScale[A.GetOption(ESlot::FaceShape)], Skin));
-		if (A.GetOption(ESlot::FaceShape) == 3) // heart: soft chin
+		const FVector BuildScale = P.bScaleWithBuild ? FVector(Build, Build, 1.f) : FVector::OneVector;
+		FHorizonMeshPart M;
+		M.Mesh = P.Mesh;
+		M.Location = P.Location * BuildScale;
+		M.Scale = P.Size * BuildScale / 100.f;
+		M.Rotation = P.Rotation;
+		M.Color = Color;
+		M.bCollision = false;
+		if (bMirrored)
 		{
-			Out.Add(Part(Sphere, {6, 0, -4}, {14, 16, 10}, Skin));
+			M.Location.Y = -M.Location.Y;
+			M.Rotation.Yaw = -M.Rotation.Yaw;
+			M.Rotation.Roll = -M.Rotation.Roll;
 		}
-
-		static const FVector EyeScale[] = {{1, 1, 1}, {1, 1.1f, 0.65f}, {1.3f, 1.3f, 1.3f}, {1, 1.1f, 0.45f}};
-		const FVector Es = EyeScale[A.GetOption(ESlot::Eyes)];
-		for (const float Side : {-1.f, 1.f})
-		{
-			Out.Add(Part(Sphere, {12.5f, Side * 5.8f, 11}, FVector(5, 6.5f, 6.5f) * Es, White));
-			Out.Add(Part(Sphere, {14.8f, Side * 5.8f, 11}, FVector(2.5f, 3.8f, 3.8f) * Es, A.GetColor(EColor::Eyes)));
-			Out.Add(Part(Cube, {14.f, Side * 6.f, 16.f + 2.f * Es.Z}, {1.5f, 6, 1.2f}, Hair * 0.8f)); // brows
-		}
-
-		switch (A.GetOption(ESlot::Nose))
-		{
-		case 1: Out.Add(Part(Cone, {15.5f, 0, 6.5f}, {4.5f, 4.5f, 7}, Skin * 0.95f, FRotator(-90, 0, 0))); break;
-		case 2: Out.Add(Part(Sphere, {15, 0, 6}, {5, 8, 4.5f}, Skin * 0.95f)); break;
-		case 3: Out.Add(Part(Sphere, {15.5f, 0, 6}, {3, 3.2f, 3}, Skin * 0.95f)); break;
-		default: Out.Add(Part(Sphere, {15.5f, 0, 6}, {4.5f, 4.8f, 4.5f}, Skin * 0.95f)); break;
-		}
-
-		static const FVector MouthScale[] = {{2, 7, 1.4f}, {2, 11, 1.4f}, {2.4f, 8.5f, 2.8f}, {2, 4.5f, 1.4f}};
-		Out.Add(Part(Cube, {13.6f, 0, 0.5f}, MouthScale[A.GetOption(ESlot::Mouth)], Lip));
-
-		auto Cap = [&](float Thickness) { Out.Add(Part(Sphere, {-2.5f, 0, 14}, {34.5f, 34.5f, Thickness}, Hair)); };
-		switch (A.GetOption(ESlot::HairStyle))
-		{
-		case 0: Cap(22); break;
-		case 1: Cap(27); Out.Add(Part(Sphere, {6, 0, 19}, {16, 26, 9}, Hair)); break;
-		case 2: Cap(28); Out.Add(Part(Cylinder, {-6, 0, 3}, {24, 35, 22}, Hair)); break;
-		case 3: Cap(28); Out.Add(Part(Cube, {-11, 0, -10}, {12, 30, 46}, Hair)); break;
-		case 4: Cap(27); Out.Add(Part(Sphere, {-17, 0, 13}, {11, 11, 11}, Hair)); Out.Add(Part(Cylinder, {-20, 0, -2}, {7, 7, 26}, Hair, FRotator(10, 0, 0))); break;
-		case 5: Cap(27); Out.Add(Part(Sphere, {-5, 0, 29}, {15, 15, 15}, Hair)); break;
-		case 6: Out.Add(Part(Cube, {-2, 0, 25}, {30, 5, 14}, Hair)); break;
-		case 7:
-			Cap(26);
-			for (int32 I = 0; I < 7; ++I)
-			{
-				const float Ang = 2.f * UE_PI * float(I) / 7.f;
-				Out.Add(Part(Sphere, {-3 + 9.f * FMath::Cos(Ang), 13.f * FMath::Sin(Ang), 21}, {14, 14, 14}, Hair));
-			}
-			break;
-		default: break;
-		}
-
-		switch (A.GetOption(ESlot::Accessory))
-		{
-		case 1: // Glasses
-			for (const float Side : {-1.f, 1.f})
-			{
-				Out.Add(Part(Cylinder, {16.5f, Side * 5.8f, 11}, {9, 9, 1}, Dark, FRotator(90, 0, 0)));
-			}
-			Out.Add(Part(Cube, {16.8f, 0, 11.5f}, {1, 3, 1}, Dark));
-			break;
-		case 2: // Sun hat
-			Out.Add(Part(Cylinder, {0, 0, 22}, {56, 56, 2}, Accent));
-			Out.Add(Part(Cylinder, {0, 0, 28}, {30, 30, 12}, Accent));
-			break;
-		case 4: // Earrings
-			for (const float Side : {-1.f, 1.f})
-			{
-				Out.Add(Part(Sphere, {0, Side * 16.f, 2}, {3, 3, 3}, Gold));
-			}
-			break;
-		case 5: // Headband
-			Out.Add(Part(Cylinder, {-1, 0, 16}, {35, 35, 3.5f}, Accent));
-			break;
-		default: break;
-		}
-	}
-
-	void ArmParts(const FHorizonAppearance& A, float W, TArray<FHorizonMeshPart>& Out)
-	{
-		const uint8 Outfit = A.GetOption(ESlot::Outfit);
-		const bool bLongSleeves = Outfit == 1 || Outfit == 2;
-		const FLinearColor Sleeve = A.GetColor(EColor::Outfit);
-		const FLinearColor Skin = A.GetColor(EColor::Skin);
-		Out.Add(Part(Cylinder, {0, 0, -10}, {11 * W, 11 * W, 22}, Sleeve));
-		Out.Add(Part(Cylinder, {0, 0, -31}, {9 * W, 9 * W, 24}, bLongSleeves ? Sleeve : Skin));
-		Out.Add(Part(Sphere, {0, 0, -46}, {10, 10, 10}, Skin));
-	}
-
-	void LegParts(const FHorizonAppearance& A, float W, TArray<FHorizonMeshPart>& Out)
-	{
-		const FLinearColor Accent = A.GetColor(EColor::Accent);
-		Out.Add(Part(Cylinder, {0, 0, -24}, {14 * W, 14 * W, 48}, Accent * 0.8f));
-		switch (A.GetOption(ESlot::Shoes))
-		{
-		case 1: // Boots
-			Out.Add(Part(Cylinder, {0, 0, -46}, {15 * W, 15 * W, 16}, FLinearColor(0.35f, 0.22f, 0.13f)));
-			Out.Add(Part(Cube, {5, 0, -54}, {24, 14, 6}, FLinearColor(0.3f, 0.18f, 0.1f)));
-			break;
-		case 2: // Sandals
-			Out.Add(Part(Cube, {4, 0, -53}, {22, 11, 6}, A.GetColor(EColor::Skin)));
-			Out.Add(Part(Cube, {4, 0, -56.5f}, {24, 12, 2}, FLinearColor(0.45f, 0.3f, 0.18f)));
-			break;
-		default: // Sneaker
-			Out.Add(Part(Cube, {4, 0, -52}, {24, 13, 8}, Accent));
-			Out.Add(Part(Cube, {4, 0, -56.5f}, {25, 14, 2.5f}, White));
-			break;
-		}
+		return M;
 	}
 }
 
@@ -224,21 +86,41 @@ void UHorizonAppearanceComponent::Rebuild()
 	SetRelativeScale3D(FVector(Appearance.Height));
 	SetRelativeLocation(FVector(0, 0, FootOffset * (Appearance.Height - 1.f)));
 
-	auto Build = [&](EJoint Joint, const FVector& Location, auto&& Fill)
+	// Sort catalog parts onto the rig. Arms/Legs parts go onto both limbs.
+	TArray<FHorizonAppearancePart> CatalogParts;
+	UHorizonCustomizationCatalog::Get().GatherParts(Appearance, CatalogParts);
+	TArray<FHorizonMeshPart> PerJoint[int32(EJoint::Count)];
+	for (const FHorizonAppearancePart& P : CatalogParts)
 	{
-		TArray<FHorizonMeshPart> Defs;
-		Fill(Defs);
-		TArray<TObjectPtr<UStaticMeshComponent>> Created;
-		HorizonVisuals::BuildParts(GetOwner(), MakeJoint(Joint, Location), Defs, Created, HorizonVisuals::ECollisionMode::None);
-		Parts.Append(Created);
-	};
+		const FLinearColor Color = ResolveColor(Appearance, P);
+		auto AddTo = [&](EJoint Joint)
+		{
+			PerJoint[int32(Joint)].Add(ToMeshPart(P, Color, W, false));
+			if (P.bMirrorY)
+			{
+				PerJoint[int32(Joint)].Add(ToMeshPart(P, Color, W, true));
+			}
+		};
+		switch (P.Joint)
+		{
+		case EHorizonBodyJoint::Head: AddTo(EJoint::Head); break;
+		case EHorizonBodyJoint::Arms: AddTo(EJoint::ArmL); AddTo(EJoint::ArmR); break;
+		case EHorizonBodyJoint::Legs: AddTo(EJoint::LegL); AddTo(EJoint::LegR); break;
+		default: AddTo(EJoint::Torso); break;
+		}
+	}
 
-	Build(EJoint::Torso, {0, 0, -30}, [&](auto& D) { TorsoParts(Appearance, W, D); });
-	Build(EJoint::Head, {0, 0, 30}, [&](auto& D) { HeadParts(Appearance, D); });
-	Build(EJoint::ArmL, {0, -21.f * W, 12}, [&](auto& D) { ArmParts(Appearance, W, D); });
-	Build(EJoint::ArmR, {0, 21.f * W, 12}, [&](auto& D) { ArmParts(Appearance, W, D); });
-	Build(EJoint::LegL, {0, -9.f * W, -31}, [&](auto& D) { LegParts(Appearance, W, D); });
-	Build(EJoint::LegR, {0, 9.f * W, -31}, [&](auto& D) { LegParts(Appearance, W, D); });
+	const FVector JointLocations[int32(EJoint::Count)] = {
+		/* Torso */ {0, 0, -30}, /* Head */ {0, 0, 30},
+		/* ArmL */ {0, -21.f * W, 12}, /* ArmR */ {0, 21.f * W, 12},
+		/* LegL */ {0, -9.f * W, -31}, /* LegR */ {0, 9.f * W, -31},
+	};
+	for (int32 J = 0; J < int32(EJoint::Count); ++J)
+	{
+		TArray<TObjectPtr<UStaticMeshComponent>> Created;
+		HorizonVisuals::BuildParts(GetOwner(), MakeJoint(EJoint(J), JointLocations[J]), PerJoint[J], Created, HorizonVisuals::ECollisionMode::None);
+		Parts.Append(Created);
+	}
 }
 
 void UHorizonAppearanceComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)

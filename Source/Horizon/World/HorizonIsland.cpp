@@ -161,9 +161,9 @@ float AHorizonIsland::SampleHeight(int32 InSeed, const FVector2D& P)
 	{
 		const float A = FMath::DegreesToRadians(float((USeed * 37u + K * 131u) % 360u));
 		const float Dist = IslandRadius * (1.15f + 0.08f * float((USeed >> K) & 3u));
-		const float Radius = IslandRadius * (0.16f + 0.04f * float((USeed >> (K + 2)) & 3u));
+		const float IsletRadius = IslandRadius * (0.16f + 0.04f * float((USeed >> (K + 2)) & 3u));
 		const FVector2D C(FMath::Cos(A) * Dist, FMath::Sin(A) * Dist);
-		Land = FMath::Max(Land, (1.f - FMath::SmoothStep(0.25f, 1.f, float(FVector2D::Distance(P, C)) / Radius)) * 0.86f);
+		Land = FMath::Max(Land, (1.f - FMath::SmoothStep(0.25f, 1.f, float(FVector2D::Distance(P, C)) / IsletRadius)) * 0.86f);
 	}
 
 	const float Base = FMath::Lerp(-750.f, 230.f, Land);

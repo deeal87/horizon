@@ -28,7 +28,7 @@ namespace HorizonUI
 			return C;
 		}
 
-		constexpr float Radius = 14.f;
+		constexpr float CornerRadius = 14.f;
 	}
 
 	FStyle::FStyle()
@@ -45,12 +45,12 @@ namespace HorizonUI
 		Colors.Success = Hex(TEXT("6BE38E"));
 
 		PanelBrush = FSlateRoundedBoxBrush(FLinearColor::White, 22.f);
-		SurfaceBrush = FSlateRoundedBoxBrush(FLinearColor::White, Radius);
+		SurfaceBrush = FSlateRoundedBoxBrush(FLinearColor::White, CornerRadius);
 		PillBrush = FSlateRoundedBoxBrush(FLinearColor::White, 8.f);
 		WhiteBrush = FSlateRoundedBoxBrush(FLinearColor::White, 0.f);
 		CircleBrush = FSlateRoundedBoxBrush(FLinearColor::White, 17.f);
 
-		const FSlateRoundedBoxBrush Plain(FLinearColor::White, Radius);
+		const FSlateRoundedBoxBrush Plain(FLinearColor::White, CornerRadius);
 		Button = FButtonStyle()
 			.SetNormal(Plain).SetHovered(Plain).SetPressed(Plain).SetDisabled(Plain)
 			.SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
@@ -129,7 +129,7 @@ namespace HorizonUI
 			return FSlateRenderTransform(B && B->IsPressed() ? 0.97f : 1.f);
 		}));
 
-		static const FSlateRoundedBoxBrush Ring(FLinearColor::Transparent, Radius + 3.f, FStyle::Get().Colors.AccentStrong, 2.f);
+		static const FSlateRoundedBoxBrush Ring(FLinearColor::Transparent, CornerRadius + 3.f, FStyle::Get().Colors.AccentStrong, 2.f);
 		return SNew(SBox)
 			.MinDesiredWidth(MinWidth)
 			.MinDesiredHeight(50.f)

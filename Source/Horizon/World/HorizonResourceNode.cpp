@@ -64,10 +64,10 @@ bool AHorizonResourceNode::CanInteract(const APawn*) const
 	return !IsDepleted();
 }
 
-void AHorizonResourceNode::Interact(APawn* Instigator)
+void AHorizonResourceNode::Interact(APawn* InstigatorPawn)
 {
 	const FHorizonResourceNodeDef* Def = GetDef();
-	UHorizonInventoryComponent* Inventory = Instigator ? Instigator->FindComponentByClass<UHorizonInventoryComponent>() : nullptr;
+	UHorizonInventoryComponent* Inventory = InstigatorPawn ? InstigatorPawn->FindComponentByClass<UHorizonInventoryComponent>() : nullptr;
 	if (!HasAuthority() || !Def || !Inventory || IsDepleted())
 	{
 		return;

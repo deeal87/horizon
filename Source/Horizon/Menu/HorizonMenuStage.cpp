@@ -57,9 +57,9 @@ AHorizonMenuStage* AHorizonMenuStage::Find(const UObject* WorldContext)
 void AHorizonMenuStage::BeginPlay()
 {
 	Super::BeginPlay();
-	if (UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")))
+	if (UStaticMesh* PedestalMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")))
 	{
-		Pedestal->SetStaticMesh(Cylinder);
+		Pedestal->SetStaticMesh(PedestalMesh);
 		Pedestal->SetMaterial(0, UHorizonMaterialLibrary::Get(this)->GetColorMaterial(FLinearColor(0.93f, 0.82f, 0.58f)));
 	}
 }

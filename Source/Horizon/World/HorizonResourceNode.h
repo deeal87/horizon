@@ -27,8 +27,8 @@ public:
 
 	// IHorizonInteractable
 	virtual FText GetInteractionText() const override;
-	virtual bool CanInteract(const APawn* Instigator) const override;
-	virtual void Interact(APawn* Instigator) override;
+	virtual bool CanInteract(const APawn* InstigatorPawn) const override;
+	virtual void Interact(APawn* InstigatorPawn) override;
 
 	// IHorizonSaveable
 	virtual FGuid GetPersistentId() const override { return PersistentId; }

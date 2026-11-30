@@ -12,7 +12,7 @@ public class Horizon : ModuleRules
 		PublicDependencyModuleNames.AddRange(new[]
 		{
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "GameplayTags",
-			"NetCore", "DeveloperSettings", "ProceduralMeshComponent", "HorizonPersistence"
+			"NetCore", "CoreOnline", "DeveloperSettings", "ProceduralMeshComponent", "HorizonPersistence"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new[]

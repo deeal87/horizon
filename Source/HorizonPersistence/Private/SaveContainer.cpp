@@ -147,7 +147,8 @@ namespace horizon::persistence
 		{
 #if defined(_WIN32)
 			const std::wstring WideMode(Mode, Mode + std::char_traits<char>::length(Mode));
-			return _wfopen(Path.c_str(), WideMode.c_str());
+			std::FILE* File = nullptr;
+			return _wfopen_s(&File, Path.c_str(), WideMode.c_str()) == 0 ? File : nullptr;
 #else
 			return std::fopen(Path.c_str(), Mode);
 #endif

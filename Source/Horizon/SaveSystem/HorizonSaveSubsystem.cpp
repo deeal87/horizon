@@ -11,6 +11,7 @@
 #include "Misc/Compression.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
+#include "SaveSystem/HorizonSaveCodec.h"
 #include "SaveSystem/HorizonSaveGames.h"
 #include "SaveSystem/HorizonSaveMigrations.h"
 
@@ -91,6 +92,10 @@ namespace
 
 	FDateTime FromUnix(int64 Seconds) { return FDateTime::FromUnixTimestamp(Seconds); }
 }
+
+bool HorizonSaveCodec::Encode(USaveGame* Object, hp::SaveDocument& Doc) { return ::Encode(Object, Doc); }
+USaveGame* HorizonSaveCodec::Decode(const hp::SaveDocument& Doc) { return ::Decode(Doc); }
+std::filesystem::path HorizonSaveCodec::ToStdPath(const FString& Path) { return ToStd(Path); }
 
 // ---------------------------------------------------------------- Lifecycle
 

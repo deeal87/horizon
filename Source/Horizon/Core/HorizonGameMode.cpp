@@ -76,7 +76,7 @@ void AHorizonGameMode::BeginPlay()
 	if (!WorldSave)
 	{
 		GI->SetPendingMenuMessage(LoadReport.Problem, false);
-		GetWorldTimerManager().SetTimerForNextTick([GI] { GI->ReturnToMainMenu(); });
+		GetWorldTimerManager().SetTimerForNextTick([GI] { GI->LeaveToMainMenu(); });
 		return;
 	}
 	if (UHorizonSaveSubsystem* Saves = GI->GetSubsystem<UHorizonSaveSubsystem>())
@@ -90,7 +90,7 @@ void AHorizonGameMode::BeginPlay()
 	if (!LoadReport.Notice.IsEmpty())
 	{
 		FTimerHandle Handle;
-		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateUObject(this, &AHorizonGameMode::BroadcastToast, LoadReport.Notice, LoadReport.bRecovered), 2.f, false);
+		GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this, Notice = LoadReport.Notice, bError = LoadReport.bRecovered] { BroadcastToast(Notice, bError); }), 2.f, false);
 	}
 }
 
@@ -128,10 +128,10 @@ void AHorizonGameMode::SpawnResourceNodes(int32 Seed)
 
 	FRandomStream Rng(Seed * 7919 + 13);
 	TArray<FVector2D> Placed;
-	const float Radius = AHorizonIsland::IslandRadius * 1.5f; // includes the lagoon islets
+	const float SpawnRadius = AHorizonIsland::IslandRadius * 1.5f; // includes the lagoon islets
 	for (int32 Attempt = 0, Index = 0; Placed.Num() < Data.ResourceNodeCount && Attempt < Data.ResourceNodeCount * 15; ++Attempt)
 	{
-		const FVector2D P(Rng.FRandRange(-Radius, Radius), Rng.FRandRange(-Radius, Radius));
+		const FVector2D P(Rng.FRandRange(-SpawnRadius, SpawnRadius), Rng.FRandRange(-SpawnRadius, SpawnRadius));
 		float Pick = Rng.FRandRange(0.f, TotalWeight);
 		const FHorizonResourceNodeDef* Def = &Data.ResourceNodes.Last();
 		for (const FHorizonResourceNodeDef& D : Data.ResourceNodes)

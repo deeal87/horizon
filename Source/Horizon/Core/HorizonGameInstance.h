@@ -25,7 +25,7 @@ public:
 	bool CanReconnect() const { return !LastJoinAddress.IsEmpty(); }
 
 	/** Saves (if hosting) and returns to the main menu. */
-	void ReturnToMainMenu(const FText& Reason = FText::GetEmpty());
+	void LeaveToMainMenu(const FText& Reason = FText::GetEmpty());
 
 	void SetPendingMenuMessage(const FText& Message, bool bOfferReconnect);
 	bool ConsumePendingMenuMessage(FText& OutMessage, bool& bOutOfferReconnect);

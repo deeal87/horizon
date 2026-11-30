@@ -272,7 +272,7 @@ namespace
 			})), 10.f);
 			AddToStack(Body, Button(LOCTEXT("Settings", "Einstellungen"), FSimpleDelegate::CreateLambda([LocalUI] { LocalUI->PushScreen(HorizonScreens::Settings(*LocalUI)); })), 10.f);
 			AddToStack(Body, Button(NetMode == NM_Client ? LOCTEXT("Leave", "Welt verlassen") : LOCTEXT("ToMenu", "Speichern & Hauptmenü"),
-				FSimpleDelegate::CreateLambda([GI] { GI->ReturnToMainMenu(); })), 10.f);
+				FSimpleDelegate::CreateLambda([GI] { GI->LeaveToMainMenu(); })), 10.f);
 			AddToStack(Body, Button(LOCTEXT("Quit", "Speichern & Spiel beenden"), FSimpleDelegate::CreateLambda([World, GI]
 			{
 				if (AHorizonGameMode* GM = World ? World->GetAuthGameMode<AHorizonGameMode>() : nullptr)

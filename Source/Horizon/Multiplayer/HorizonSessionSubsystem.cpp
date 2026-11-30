@@ -3,6 +3,7 @@
 
 #include "Core/HorizonGameInstance.h"
 #include "Core/HorizonLog.h"
+#include "Online/OnlineSessionNames.h"
 #include "OnlineSessionSettings.h"
 #include "OnlineSubsystem.h"
 #include "OnlineSubsystemUtils.h"
@@ -100,11 +101,7 @@ void UHorizonSessionSubsystem::FindSessions(FOnFound OnFound)
 	LastSearch = MakeShared<FOnlineSessionSearch>();
 	LastSearch->bIsLanQuery = IsLanOnly();
 	LastSearch->MaxSearchResults = 32;
-#ifdef SEARCH_LOBBIES
 	LastSearch->QuerySettings.Set(SEARCH_LOBBIES, true, EOnlineComparisonOp::Equals);
-#else
-	LastSearch->QuerySettings.Set(SEARCH_PRESENCE, true, EOnlineComparisonOp::Equals);
-#endif
 
 	auto Handle = MakeShared<FDelegateHandle>();
 	*Handle = Sessions->AddOnFindSessionsCompleteDelegate_Handle(FOnFindSessionsCompleteDelegate::CreateWeakLambda(this,
@@ -189,7 +186,10 @@ void UHorizonSessionSubsystem::HandleInviteAccepted(bool bWasSuccessful, int32, 
 	{
 		if (bOk)
 		{
-			GetGameInstance<UHorizonGameInstance>()->JoinAddress(Connect);
+			if (UHorizonGameInstance* GI = Cast<UHorizonGameInstance>(GetGameInstance()))
+			{
+				GI->JoinAddress(Connect);
+			}
 		}
 	});
 }

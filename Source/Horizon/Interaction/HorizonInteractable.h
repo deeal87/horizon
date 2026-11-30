@@ -17,6 +17,6 @@ class HORIZON_API IHorizonInteractable
 
 public:
 	virtual FText GetInteractionText() const = 0;
-	virtual bool CanInteract(const APawn* Instigator) const { return true; }
-	virtual void Interact(APawn* Instigator) = 0;
+	virtual bool CanInteract(const APawn* InstigatorPawn) const { return true; }
+	virtual void Interact(APawn* InstigatorPawn) = 0;
 };

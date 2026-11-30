@@ -44,6 +44,14 @@ Engine-unabhängiger Persistenz-Kern (Container, CRC, Atomic Write, Backup, Reco
 cmake -S Tests -B Build/Tests && cmake --build Build/Tests && ctest --test-dir Build/Tests --output-on-failure
 ```
 
+UE-Automation-Tests (`Source/Horizon/Tests`, Filter `Horizon`): Save-Roundtrip, Kompression, Backup-Recovery, Inventarregeln, Bauvalidierung auf generierter Insel.
+- Editor: *Tools → Session Frontend → Automation* → „Horizon“ auswählen → Start.
+- Headless (Editor muss geschlossen sein, sonst blockiert Live Coding den Build):
+```powershell
+& "<UE>\Engine\Build\BatchFiles\Build.bat" HorizonEditor Win64 Development -Project="$PWD\Horizon.uproject"
+& "<UE>\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\Horizon.uproject" -ExecCmds="Automation RunTests Horizon; Quit" -unattended -nullrhi -nosplash
+```
+
 ## Speicherorte
 | Build | Pfad |
 |---|---|

@@ -87,7 +87,7 @@ bool UHorizonGameInstance::Reconnect()
 	return true;
 }
 
-void UHorizonGameInstance::ReturnToMainMenu(const FText& Reason)
+void UHorizonGameInstance::LeaveToMainMenu(const FText& Reason)
 {
 	if (!Reason.IsEmpty())
 	{

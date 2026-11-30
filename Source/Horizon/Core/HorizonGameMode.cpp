@@ -128,7 +128,7 @@ void AHorizonGameMode::SpawnResourceNodes(int32 Seed)
 
 	FRandomStream Rng(Seed * 7919 + 13);
 	TArray<FVector2D> Placed;
-	const float Radius = AHorizonIsland::IslandRadius * 1.1f;
+	const float Radius = AHorizonIsland::IslandRadius * 1.5f; // includes the lagoon islets
 	for (int32 Attempt = 0, Index = 0; Placed.Num() < Data.ResourceNodeCount && Attempt < Data.ResourceNodeCount * 15; ++Attempt)
 	{
 		const FVector2D P(Rng.FRandRange(-Radius, Radius), Rng.FRandRange(-Radius, Radius));

@@ -11,6 +11,8 @@ class UDirectionalLightComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 class UExponentialHeightFogComponent;
+class UVolumetricCloudComponent;
+class UPostProcessComponent;
 
 /** Water volume without brush. Characters use it while below SurfaceZ (see UHorizonCharacterMovementComponent). */
 UCLASS(NotPlaceable)
@@ -26,7 +28,8 @@ public:
 };
 
 /**
- * Deterministic home island: terrain (with collision), ocean, sky and sun.
+ * Deterministic home island in the art-direction look (Docs/ART_DIRECTION.md): terraced cliffs with
+ * faceted rock, sand/grass bands, depth-colored water with a foam ring, sun, sky, clouds and grading.
  * Not replicated: every machine builds it locally from the replicated world seed, so the
  * terrain is identical for movement prediction and costs no bandwidth.
  */
@@ -49,17 +52,24 @@ public:
 	/** A dry, flat beach point for player spawns. Index spreads multiple players. */
 	static FVector FindSpawnPoint(int32 Seed, int32 Index);
 
-	static constexpr float IslandRadius = 5200.f;
-	static constexpr float TerrainExtent = 9000.f;
+	static constexpr float IslandRadius = 6500.f;
+	static constexpr float TerrainExtent = 11500.f;
+	static constexpr int32 GridResolution = 200;
 	static constexpr float SeaLevel = 0.f;
 
 private:
 	void BuildTerrain();
+	void BuildWater();
 	void BuildEnvironment();
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UProceduralMeshComponent> Terrain;
 
+	/** Near-shore water surface, colored by depth (or one translucent material when available). */
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UProceduralMeshComponent> WaterSurface;
+
+	/** Open ocean beyond the island grid. */
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Water;
 
@@ -74,6 +84,12 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UExponentialHeightFogComponent> Fog;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UVolumetricCloudComponent> Clouds;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UPostProcessComponent> Grading;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AHorizonOceanVolume> Ocean;

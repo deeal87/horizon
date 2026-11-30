@@ -1,11 +1,11 @@
 # HORIZON · Technical Design Document
 
-Version 0.1 · Zielengine: Unreal Engine 5.6+ (C++20) · Netzwerk: UE Replication, OnlineSubsystem (Null/Steam)
+Version 0.1 · Zielengine: Unreal Engine 5.8.4 (C++20) · Netzwerk: UE Replication, OnlineSubsystem (Null/Steam)
 
 ## 1. Analyse Ausgangslage
 
 - Repository war leer. Keine bestehenden Systeme zu erhalten.
-- Entwicklungscontainer: Linux, **keine Unreal-Engine-Installation**. Folge: engine-unabhängige Kernlogik (Persistenz-Container, Versionierung, Recovery) liegt im Modul `HorizonPersistence` als reines C++20 und wird per CMake/CTest außerhalb der Engine getestet. UE-Code wird mit Engine 5.6+ unter Windows gebaut (`Docs/BUILD.md`).
+- Entwicklungscontainer: Linux, **keine Unreal-Engine-Installation**. Folge: engine-unabhängige Kernlogik (Persistenz-Container, Versionierung, Recovery) liegt im Modul `HorizonPersistence` als reines C++20 und wird per CMake/CTest außerhalb der Engine getestet. UE-Code wird mit Engine 5.8.4 unter Windows gebaut (`Docs/BUILD.md`).
 - Prototyp verwendet ausschließlich Engine-Basis-Content (`/Engine/BasicShapes`, `/Engine/Maps/Entry`) und zur Laufzeit erzeugte Objekte (Input-Actions, Licht, Insel-Mesh). Kein binäres `.uasset` ist Voraussetzung für den Start. Alle Inhalte sind über Project Settings (`DefaultGame.ini`) datengetrieben austauschbar.
 
 ## 2. Architekturprinzipien
@@ -30,7 +30,7 @@ Horizon/
 │  ├─ Horizon.Target.cs, HorizonEditor.Target.cs
 │  ├─ HorizonPersistence/  Engine-unabhängig: Container, Atomic Write, Backups, Versionierung
 │  └─ Horizon/
-│     ├─ Core/             GameInstance, GameMode, GameState, Settings, GameData, Viewport
+│     ├─ Core/             GameInstance, GameMode, GameState, Settings, GameData, VisualSettings (Look), Viewport
 │     ├─ Character/        Charakter, Bewegung, Aussehen, Kamera
 │     ├─ Player/           PlayerController, PlayerState
 │     ├─ Interaction/      IHorizonInteractable
@@ -42,6 +42,8 @@ Horizon/
 │     ├─ Menu/             Menü-GameMode, Charakter-Vorschaubühne
 │     └─ UI/               Slate-Designsystem + Screens, UI-Subsystem
 ├─ Tests/Persistence/      CTest-Suite für HorizonPersistence
+├─ Tools/Content/          Daten-Generator für Props/Gebäude (→ DefaultGame.ini)
+├─ Tools/Unreal/           Editor-Python: Master-Materialien
 ├─ Content/                (folgt: Characters, Environment, Buildings, Resources, Vehicles, Space, UI, Audio, VFX)
 └─ Docs/
 ```

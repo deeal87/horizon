@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""Generates the [/Script/Horizon.HorizonGameData] section of Config/DefaultGame.ini and the content
+gameplay tags in Config/DefaultGameplayTags.ini.
+
+Prototype props are composed from engine primitives in the art-direction palette (Docs/ART_DIRECTION.md).
+Edit the tables below, run `python3 Tools/Content/generate_game_data.py`, commit script + ini together.
+"""
+import math
+import pathlib
+import re
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+MESH = {k: f"/Engine/BasicShapes/{v}.{v}" for k, v in {"cube": "Cube", "sphere": "Sphere", "cyl": "Cylinder", "cone": "Cone"}.items()}
+
+# Palette (sRGB hex) – keep in sync with Docs/ART_DIRECTION.md
+BARK, BARK_DARK = "8A5A34", "6B4426"
+LEAF, LEAF_DARK, LEAF_LIGHT = "5FBF3A", "3E9B35", "8BD14E"
+ROCK, ROCK_DARK, ROCK_LIGHT = "6F6A66", "57534F", "8A8580"
+WOOD, WOOD_DARK, STRAW = "B07A45", "7A4E2A", "E2B45A"
+BERRY, REED, FLAME, FLAME_CORE = "D0436B", "A8C95A", "FF8A2A", "FFD36B"
+
+
+def linear(hex_color):
+    def channel(v):
+        v /= 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    return tuple(round(channel(int(hex_color[i:i + 2], 16)), 4) for i in (0, 2, 4))
+
+
+def vec(x, y, z):
+    return f"(X={round(x, 2)},Y={round(y, 2)},Z={round(z, 2)})"
+
+
+def part(mesh, loc, size_cm, color, rot=(0, 0, 0), collision=True):
+    """Primitive part; size in cm (engine shapes are 100 cm). rot = (pitch, yaw, roll)."""
+    r, g, b = linear(color)
+    text = f'(Mesh="{MESH[mesh]}",Location={vec(*loc)},Scale={vec(*(s / 100 for s in size_cm))},Color=(R={r},G={g},B={b},A=1)'
+    if rot != (0, 0, 0):
+        text += f",Rotation=(Pitch={rot[0]},Yaw={rot[1]},Roll={rot[2]})"
+    if not collision:
+        text += ",bCollision=False"
+    return text + ")"
+
+
+def tag(name):
+    return f'(TagName="{name}")'
+
+
+def loc_text(key, german):
+    return f'NSLOCTEXT("HorizonData","{key}","{german}")'
+
+
+# ---------------------------------------------------------------- Props
+
+def palm():
+    parts, x, z = [], 0.0, 0.0
+    for i, lean in enumerate((3, 8, 13, 18)):
+        length, a = 115, math.radians(lean)
+        cx, cz = x + math.sin(a) * length / 2, z + math.cos(a) * length / 2
+        parts.append(part("cyl", (cx, 0, cz), (30 - i * 3, 30 - i * 3, length + 6), BARK if i % 2 else BARK_DARK, (-lean, 0, 0), i == 0))
+        x, z = x + math.sin(a) * length, z + math.cos(a) * length
+    for tier, (count, length, droop, lift) in enumerate(((7, 210, 26, 4), (5, 150, 8, 14))):
+        for k in range(count):
+            yaw = k * 360 / count + 10 + tier * 36
+            reach = length * 0.46
+            cx = x + math.cos(math.radians(yaw)) * reach
+            cy = math.sin(math.radians(yaw)) * reach
+            cz = z + lift - math.sin(math.radians(droop + 4 * (k % 2))) * reach
+            color = (LEAF if k % 2 else LEAF_DARK) if tier == 0 else LEAF_LIGHT
+            parts.append(part("cube", (cx, cy, cz), (length, 58 - tier * 10, 6), color, (-(droop + 4 * (k % 2)), yaw, 0), False))
+    for k in range(3):
+        a = math.radians(k * 120)
+        parts.append(part("sphere", (x + math.cos(a) * 14, math.sin(a) * 14, z - 18), (22, 22, 24), "7A5A2E", collision=False))
+    return parts
+
+
+def broadleaf():
+    return [
+        part("cyl", (0, 0, 130), (44, 44, 260), BARK),
+        part("cube", (0, 0, 330), (230, 230, 190), LEAF_DARK, (18, 30, 12)),
+        part("cube", (60, 40, 390), (160, 160, 140), LEAF, (-22, 65, 30), False),
+        part("cube", (-55, -30, 300), (150, 150, 120), LEAF, (30, 10, -18), False),
+        part("cube", (10, -70, 410), (110, 110, 100), LEAF_LIGHT, (40, 50, 10), False),
+    ]
+
+
+def rock():
+    return [
+        part("cube", (0, 0, 30), (170, 130, 110), ROCK, (14, 32, 9)),
+        part("cube", (62, 34, 18), (95, 85, 75), ROCK_DARK, (-21, 71, 17)),
+        part("cube", (-48, 40, 12), (60, 55, 45), ROCK_LIGHT, (25, 15, -30), False),
+    ]
+
+
+def berry_bush():
+    parts = [
+        part("cube", (0, 0, 32), (90, 90, 70), LEAF_DARK, (20, 35, 15)),
+        part("cube", (45, -20, 40), (70, 70, 60), LEAF, (-25, 70, 30), False),
+        part("cube", (-35, 30, 36), (65, 65, 55), LEAF_LIGHT, (30, 10, -20), False),
+    ]
+    for x, y, z in ((62, 18, 58), (-52, 48, 52), (20, -62, 50), (-30, -40, 70), (8, 30, 82)):
+        parts.append(part("sphere", (x, y, z), (17, 17, 17), BERRY, collision=False))
+    return parts
+
+
+def reed():
+    parts = [part("cone", (0, 0, 60), (18, 18, 120), REED)]
+    for k in range(5):
+        a = math.radians(k * 72 + 20)
+        parts.append(part("cone", (math.cos(a) * 22, math.sin(a) * 22, 48), (14, 14, 96), REED if k % 2 else LEAF_LIGHT, (8 * math.sin(a), 0, -8 * math.cos(a)), False))
+    return parts
+
+
+def hut():
+    w, h, roof_pitch = 400, 260, 45
+    half = w / 2
+    span = half + 40                       # eave overhang
+    slab = span / math.cos(math.radians(roof_pitch))
+    rise = span * math.tan(math.radians(roof_pitch))
+    parts = [part("cube", (0, 0, 10), (w + 40, w + 40, 20), WOOD_DARK)]
+    # Side and back walls
+    parts += [
+        part("cube", (-half, 0, h / 2 + 20), (20, w, h), WOOD),
+        part("cube", (0, half, h / 2 + 20), (w, 20, h), WOOD),
+        part("cube", (0, -half, h / 2 + 20), (w, 20, h), WOOD),
+    ]
+    # Front wall (+X) with a walk-in door opening 120 × 200
+    side = (w - 120) / 2
+    parts += [
+        part("cube", (half, -(60 + side / 2), h / 2 + 20), (20, side, h), WOOD),
+        part("cube", (half, 60 + side / 2, h / 2 + 20), (20, side, h), WOOD),
+        part("cube", (half, 0, 220 + (h - 200) / 2), (20, 120, h - 200), WOOD),
+        part("cube", (half + 14, 0, 120), (8, 130, 210), WOOD_DARK, collision=False),  # door frame
+    ]
+    # Corner posts
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            parts.append(part("cube", (sx * half, sy * half, (h + 40) / 2), (30, 30, h + 40), WOOD_DARK))
+    # Gable roof: two straw slabs + gable triangles (rotated squares hidden below the wall top)
+    for sy in (-1, 1):
+        parts.append(part("cube", (0, sy * span / 2, h + 20 + rise / 2), (w + 80, slab + 10, 16), STRAW, (0, 0, roof_pitch * sy)))
+    for sx in (-1, 1):
+        parts.append(part("cube", (sx * (half - 4), 0, h + 20), (12, span * math.sqrt(2), span * math.sqrt(2)), WOOD, (0, 0, 45), False))
+    parts.append(part("cyl", (0, 0, h + 20 + rise + 4), (22, 22, w + 90), WOOD_DARK, (90, 0, 0), False))  # ridge beam
+    # Porch steps
+    parts.append(part("cube", (half + 55, 0, 6), (70, 150, 12), WOOD_DARK))
+    return parts
+
+
+def floor():
+    return [part("cube", (0, (i - 1) * 100, 10), (300, 96, 20), WOOD if i % 2 else WOOD_DARK) for i in range(3)]
+
+
+def wall():
+    return [
+        part("cube", (0, 0, 125), (300, 16, 250), WOOD),
+        part("cube", (0, -150, 135), (26, 26, 270), WOOD_DARK),
+        part("cube", (0, 150, 135), (26, 26, 270), WOOD_DARK),
+        part("cube", (0, 0, 250), (310, 24, 18), WOOD_DARK, collision=False),
+    ]
+
+
+def crate():
+    parts = [part("cube", (0, 0, 40), (120, 80, 80), WOOD)]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            parts.append(part("cube", (sx * 56, sy * 36, 40), (10, 10, 82), WOOD_DARK, collision=False))
+    parts.append(part("cube", (0, 0, 82), (126, 86, 8), WOOD_DARK, collision=False))
+    return parts
+
+
+def workbench():
+    parts = [part("cube", (0, 0, 90), (200, 100, 14), WOOD)]
+    parts += [part("cube", (x, y, 42), (12, 12, 84), WOOD_DARK) for x in (-90, 90) for y in (-40, 40)]
+    parts.append(part("cube", (0, 0, 30), (180, 80, 8), WOOD_DARK, collision=False))
+    parts.append(part("cube", (60, 0, 112), (40, 26, 30), ROCK, (0, 15, 0), False))
+    return parts
+
+
+def campfire():
+    parts = []
+    for k in range(8):
+        a = math.radians(k * 45)
+        parts.append(part("cube", (math.cos(a) * 46, math.sin(a) * 46, 8), (28, 24, 18), ROCK if k % 2 else ROCK_DARK, (10, k * 45, 15)))
+    parts.append(part("cyl", (0, 0, 14), (14, 14, 84), BARK_DARK, (0, 0, 72), False))
+    parts.append(part("cyl", (0, 0, 14), (14, 14, 84), BARK, (0, 90, 72), False))
+    parts.append(part("cone", (0, 0, 42), (52, 52, 70), FLAME, collision=False))
+    parts.append(part("cone", (0, 0, 40), (28, 28, 48), FLAME_CORE, collision=False))
+    return parts
+
+
+def lantern():
+    return [
+        part("cyl", (0, 0, 110), (12, 12, 220), WOOD_DARK),
+        part("cube", (22, 0, 212), (56, 8, 8), WOOD_DARK, collision=False),
+        part("cube", (44, 0, 186), (26, 26, 34), FLAME_CORE, (0, 45, 0), False),
+        part("cone", (44, 0, 210), (34, 34, 16), WOOD_DARK, collision=False),
+    ]
+
+
+WOODI, STONEI, FIBERI, BERRYI = "Item.Resource.Wood", "Item.Resource.Stone", "Item.Resource.Fiber", "Item.Resource.Berries"
+
+ITEMS = [(WOODI, "Wood", "Holz", "A06A3C"), (STONEI, "Stone", "Stein", "9AA0A6"), (FIBERI, "Fiber", "Fasern", "B8C95A"), (BERRYI, "Berries", "Beeren", BERRY)]
+
+# id, key, name, yield, per hit, hits, regrow s, weight, height range, parts
+NODES = [
+    ("Node.Tree.Palm", "Palm", "Palme", WOODI, 2, 4, 300, 1.4, (100, 900), palm()),
+    ("Node.Tree.Broadleaf", "Broadleaf", "Laubbaum", WOODI, 3, 5, 420, 0.9, (350, 2600), broadleaf()),
+    ("Node.Rock", "Rock", "Felsen", STONEI, 2, 5, 480, 1.0, (80, 4000), rock()),
+    ("Node.Bush.Berry", "BerryBush", "Beerenstrauch", BERRYI, 1, 3, 200, 0.6, (120, 1600), berry_bush()),
+    ("Node.Grass.Reed", "Reed", "Schilfgras", FIBERI, 2, 2, 150, 0.9, (100, 800), reed()),
+]
+
+# id, key, name, cost, parts, half extent, grid, max slope
+BUILDABLES = [
+    ("Build.Floor", "Floor", "Holzplattform", [(WOODI, 4)], floor(), (150, 150, 20), 100, 30),
+    ("Build.Wall", "Wall", "Holzwand", [(WOODI, 3)], wall(), (150, 14, 130), 100, 25),
+    ("Build.Hut", "Hut", "Hütte", [(WOODI, 10), (STONEI, 4), (FIBERI, 4)], hut(), (240, 240, 260), 100, 22),
+    ("Build.Storage", "Storage", "Lagerkiste", [(WOODI, 6)], crate(), (62, 42, 46), 50, 30),
+    ("Build.Workbench", "Workbench", "Werkbank", [(WOODI, 8), (STONEI, 3)], workbench(), (100, 50, 60), 50, 20),
+    ("Build.Campfire", "Campfire", "Lagerfeuer", [(WOODI, 3), (STONEI, 3)], campfire(), (60, 60, 30), 50, 20),
+    ("Build.Lantern", "Lantern", "Laterne", [(WOODI, 2), (FIBERI, 1)], lantern(), (30, 20, 115), 50, 35),
+]
+
+STARTING_ITEMS = [(WOODI, 5), (STONEI, 2)]
+
+
+def stacks(items):
+    return "(" + ",".join(f"(ItemId={tag(i)},Count={n})" for i, n in items) + ")"
+
+
+def build_section():
+    lines = [
+        "[/Script/Horizon.HorizonGameData]",
+        "GameplayMap=/Engine/Maps/Entry.Entry",
+        "MenuMap=/Engine/Maps/Entry.Entry",
+        "MaxPlayers=4",
+        "ResourceNodeCount=200",
+    ]
+    for t, key, name, color in ITEMS:
+        r, g, b = linear(color)
+        lines.append(f"+Items=(Id={tag(t)},DisplayName={loc_text(key, name)},MaxStack=999,IconColor=(R={r},G={g},B={b},A=1))")
+    for t, key, name, item, per_hit, hits, regrow, weight, hr, parts in NODES:
+        lines.append(f"+ResourceNodes=(Id={tag(t)},DisplayName={loc_text(key, name)},YieldItem={tag(item)},YieldPerHit={per_hit},Hits={hits},"
+                     f"RegrowSeconds={regrow},SpawnWeight={weight},SpawnHeightRange=(X={hr[0]},Y={hr[1]}),Parts=({','.join(parts)}))")
+    for t, key, name, cost, parts, he, grid, slope in BUILDABLES:
+        lines.append(f"+Buildables=(Id={tag(t)},DisplayName={loc_text(key, name)},Cost={stacks(cost)},Parts=({','.join(parts)}),"
+                     f"HalfExtent={vec(*he)},GridSize={grid},MaxSlopeDegrees={slope})")
+    lines += [f"+StartingItems=(ItemId={tag(i)},Count={n})" for i, n in STARTING_ITEMS]
+    return "\r\n".join(lines) + "\r\n"
+
+
+def replace_section(path, header, body):
+    with path.open(encoding="utf-8-sig", newline="") as f:  # keep CRLF as-is
+        text = f.read()
+    pattern = re.compile(rf"^{re.escape(header)}\r?\n(?:(?!^\[).*\r?\n?)*", re.M)
+    text = pattern.sub(lambda _: body + "\r\n", text) if pattern.search(text) else text.rstrip() + "\r\n\r\n" + body
+    path.write_text(text, encoding="utf-8-sig", newline="")
+
+
+def main():
+    replace_section(ROOT / "Config/DefaultGame.ini", "[/Script/Horizon.HorizonGameData]", build_section())
+    tags = [i[0] for i in ITEMS] + [n[0] for n in NODES] + [b[0] for b in BUILDABLES]
+    body = "[/Script/GameplayTags.GameplayTagsSettings]\r\nImportTagsFromConfig=True\r\nWarnOnInvalidTags=True\r\n" + \
+        "".join(f'+GameplayTagList=(Tag="{t}",DevComment="")\r\n' for t in tags)
+    replace_section(ROOT / "Config/DefaultGameplayTags.ini", "[/Script/GameplayTags.GameplayTagsSettings]", body)
+    print(f"{len(ITEMS)} items, {len(NODES)} nodes, {len(BUILDABLES)} buildables, {len(tags)} tags")
+
+
+if __name__ == "__main__":
+    main()

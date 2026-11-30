@@ -2,7 +2,7 @@
 
 ## Voraussetzungen
 - Windows 10/11, Visual Studio 2022 (Workload „Spieleentwicklung mit C++“, MSVC v143, Windows SDK 10.0.22621+)
-- Unreal Engine 5.6 oder neuer (Epic Games Launcher). Andere 5.x: Rechtsklick `Horizon.uproject` → *Switch Unreal Engine version*.
+- Unreal Engine 5.8.4 (Epic Games Launcher). Andere 5.x: Rechtsklick `Horizon.uproject` → *Switch Unreal Engine version*.
 - Optional: CMake ≥ 3.20 für die engine-unabhängigen Tests.
 
 ## Erster Start
@@ -10,6 +10,12 @@
 2. `Horizon.sln` öffnen, Konfiguration **Development Editor | Win64**, Projekt `Horizon` starten (F5).
 3. Editor startet mit `/Engine/Maps/Entry` → **Play** → Hauptmenü.
    Hinweis: Die Spielwelt (Insel, Licht, Wasser, Input, UI) wird vollständig zur Laufzeit erzeugt; es werden keine `.uasset`-Dateien benötigt.
+
+## Look & Materialien (einmalig)
+1. Editor öffnen → *Tools → Execute Python Script* → `Tools/Unreal/create_horizon_materials.py`.
+2. Erzeugt `/Game/Horizon/Materials/M_HorizonStylized` und `M_HorizonWater`. Das Spiel nutzt sie automatisch: matte Stylized-Oberflächen und transparentes Tiefenwasser mit Schaum. Ohne die Assets laufen engine-eigene Fallbacks (Farbbänder).
+3. Farben, Licht, Wolken und Post-Processing: *Project Settings → Game → Horizon Look*.
+4. Props/Gebäude (Platzhalter aus Grundformen): `Tools/Content/generate_game_data.py` bearbeiten → ausführen → schreibt `Config/DefaultGame.ini`.
 
 ## Multiplayer lokal testen
 - Editor → Play-Optionen: *Number of Players* = 3, *Net Mode* = **Play Standalone**, *Run Under One Process* = aus.

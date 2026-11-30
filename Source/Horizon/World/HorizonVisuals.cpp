@@ -2,6 +2,7 @@
 #include "World/HorizonVisuals.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Core/HorizonVisualSettings.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -22,12 +23,33 @@ UMaterialInstanceDynamic* UHorizonMaterialLibrary::GetColorMaterial(const FLinea
 	}
 	if (!BaseMaterial)
 	{
+		BaseMaterial = UHorizonVisualSettings::Get().SurfaceMaterial.LoadSynchronous();
+	}
+	if (!BaseMaterial)
+	{
 		BaseMaterial = LoadObject<UMaterialInterface>(nullptr, HorizonVisuals::BaseMaterialPath);
 	}
 	UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(BaseMaterial, this);
 	Mid->SetVectorParameterValue(TEXT("Color"), Color);
 	Cache.Add(Key, Mid);
 	return Mid;
+}
+
+UMaterialInstanceDynamic* UHorizonMaterialLibrary::GetWaterMaterial()
+{
+	if (!bWaterResolved)
+	{
+		bWaterResolved = true;
+		const UHorizonVisualSettings& Look = UHorizonVisualSettings::Get();
+		if (UMaterialInterface* Base = Look.WaterMaterial.LoadSynchronous())
+		{
+			Water = UMaterialInstanceDynamic::Create(Base, this);
+			Water->SetVectorParameterValue(TEXT("ShallowColor"), Look.Shallow);
+			Water->SetVectorParameterValue(TEXT("DeepColor"), Look.Deep);
+			Water->SetVectorParameterValue(TEXT("FoamColor"), Look.Foam);
+		}
+	}
+	return Water;
 }
 
 namespace HorizonVisuals

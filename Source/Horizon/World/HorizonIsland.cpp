@@ -3,11 +3,15 @@
 
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/VolumetricCloudComponent.h"
+#include "Core/HorizonVisualSettings.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "World/HorizonVisuals.h"
 
@@ -28,13 +32,65 @@ namespace
 		return Sum / Norm;
 	}
 
-	enum ETerrainBand : int32 { Seabed, Sand, Grass, Rock, BandCount };
+	enum ETerrainBand : int32 { Seabed, Sand, Grass, GrassDark, Rock, TerrainBandCount };
+	enum EWaterBand : int32 { Foam, Shallow, Mid, Deep, WaterBandCount };
 
-	const FLinearColor BandColors[BandCount] = {
-		FLinearColor(0.62f, 0.55f, 0.40f), // seabed
-		FLinearColor(0.93f, 0.82f, 0.58f), // sand
-		FLinearColor(0.33f, 0.64f, 0.30f), // grass
-		FLinearColor(0.52f, 0.50f, 0.49f), // rock
+	/** Mesh section builder that shares vertices (smooth) or duplicates them per triangle (faceted). */
+	struct FSection
+	{
+		TArray<FVector> Vertices;
+		TArray<FVector> Normals;
+		TArray<FVector2D> UVs;
+		TArray<int32> Triangles;
+		TMap<int32, int32> Remap;
+
+		void AddShared(int32 Key, const FVector& Pos, const FVector& Normal)
+		{
+			if (const int32* Existing = Remap.Find(Key))
+			{
+				Triangles.Add(*Existing);
+				return;
+			}
+			const int32 Index = Vertices.Add(Pos);
+			Normals.Add(Normal);
+			UVs.Add(FVector2D(Pos) / 400.f);
+			Remap.Add(Key, Index);
+			Triangles.Add(Index);
+		}
+
+		void AddFaceted(const FVector& A, const FVector& B, const FVector& C)
+		{
+			const FVector N = FVector::CrossProduct(C - A, B - A).GetSafeNormal();
+			for (const FVector& P : {A, B, C})
+			{
+				Triangles.Add(Vertices.Add(P));
+				Normals.Add(N);
+				UVs.Add(FVector2D(P) / 400.f);
+			}
+		}
+	};
+
+	/** Shared grid: the terrain and water meshes use the same lattice so shorelines line up. */
+	struct FGrid
+	{
+		static constexpr int32 Res = AHorizonIsland::GridResolution;
+		static constexpr float Step = (2.f * AHorizonIsland::TerrainExtent) / float(Res - 1);
+
+		static FVector2D At(int32 X, int32 Y) { return FVector2D(-AHorizonIsland::TerrainExtent + X * Step, -AHorizonIsland::TerrainExtent + Y * Step); }
+
+		template <typename TFunc>
+		static void ForEachTriangle(TFunc&& Func)
+		{
+			for (int32 Y = 0; Y < Res - 1; ++Y)
+			{
+				for (int32 X = 0; X < Res - 1; ++X)
+				{
+					const int32 I00 = Y * Res + X, I10 = I00 + 1, I01 = I00 + Res, I11 = I01 + 1;
+					Func(I00, I01, I11);
+					Func(I00, I11, I10);
+				}
+			}
+		}
 	};
 }
 
@@ -56,6 +112,11 @@ AHorizonIsland::AHorizonIsland()
 	Terrain->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
 	SetRootComponent(Terrain);
 
+	WaterSurface = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("WaterSurface"));
+	WaterSurface->SetupAttachment(Terrain);
+	WaterSurface->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	WaterSurface->SetCastShadow(false);
+
 	Water = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Water"));
 	Water->SetupAttachment(Terrain);
 	Water->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -65,8 +126,6 @@ AHorizonIsland::AHorizonIsland()
 	Sun->SetupAttachment(Terrain);
 	Sun->SetMobility(EComponentMobility::Movable);
 	Sun->SetAtmosphereSunLight(true);
-	Sun->SetIntensity(8.f);
-	Sun->SetLightColor(FLinearColor(1.f, 0.95f, 0.86f));
 	Sun->SetDynamicShadowCascades(3);
 
 	Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
@@ -76,25 +135,54 @@ AHorizonIsland::AHorizonIsland()
 	SkyLight->SetupAttachment(Terrain);
 	SkyLight->SetMobility(EComponentMobility::Movable);
 	SkyLight->bRealTimeCapture = true;
-	SkyLight->SetIntensity(1.2f);
 
 	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
 	Fog->SetupAttachment(Terrain);
-	Fog->SetFogDensity(0.008f);
-	Fog->SetFogHeightFalloff(0.15f);
+	Fog->SetFogHeightFalloff(0.12f);
+
+	Clouds = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("Clouds"));
+	Clouds->SetupAttachment(Terrain);
+
+	Grading = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Grading"));
+	Grading->SetupAttachment(Terrain);
+	Grading->bUnbound = true;
 }
 
 float AHorizonIsland::SampleHeight(int32 InSeed, const FVector2D& P)
 {
-	const float Dist = P.Size();
-	// Warp the coastline so the island is not a circle.
-	const float Coast = IslandRadius * (1.f + 0.22f * Fbm(InSeed, P * 0.00018f, 3));
-	const float D = Dist / FMath::Max(Coast, 1.f);
-	const float Land = 1.f - FMath::SmoothStep(0.45f, 1.05f, D);        // 1 inland, 0 at sea
-	const float Hills = FMath::Max(0.f, Fbm(InSeed + 17, P * 0.00042f, 4) + 0.15f) * 1500.f * Land * Land;
-	const float Base = FMath::Lerp(-700.f, 260.f, Land);
-	const float Ripple = 40.f * Fbm(InSeed + 3, P * 0.0025f, 2);
-	return Base + Hills + Ripple;
+	const uint32 USeed = uint32(InSeed);
+
+	// Main island: strongly warped coastline (bays, headlands), sand shelf, seabed.
+	const float Coast = IslandRadius * (1.f + 0.42f * Fbm(InSeed, P * 0.0001f, 3) + 0.14f * Fbm(InSeed + 5, P * 0.0005f, 2));
+	float Land = 1.f - FMath::SmoothStep(0.45f, 1.05f, float(P.Size()) / FMath::Max(Coast, 1.f));
+
+	// A few small lagoon islets around the main island.
+	for (uint32 K = 0; K < 3; ++K)
+	{
+		const float A = FMath::DegreesToRadians(float((USeed * 37u + K * 131u) % 360u));
+		const float Dist = IslandRadius * (1.15f + 0.08f * float((USeed >> K) & 3u));
+		const float Radius = IslandRadius * (0.16f + 0.04f * float((USeed >> (K + 2)) & 3u));
+		const FVector2D C(FMath::Cos(A) * Dist, FMath::Sin(A) * Dist);
+		Land = FMath::Max(Land, (1.f - FMath::SmoothStep(0.25f, 1.f, float(FVector2D::Distance(P, C)) / Radius)) * 0.86f);
+	}
+
+	const float Base = FMath::Lerp(-750.f, 230.f, Land);
+	const float Hills = FMath::Max(0.f, Fbm(InSeed + 17, P * 0.00042f, 4) + 0.15f) * 800.f * Land * Land;
+
+	// Elongated cliff massif reaching the coast, terraced into stylized steps (grassy tops, faceted rock faces).
+	const float Angle = FMath::DegreesToRadians(float(USeed % 360u));
+	const FVector2D Delta = P - FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * IslandRadius * 0.5f;
+	const float Ca = FMath::Cos(Angle + 0.9f), Sa = FMath::Sin(Angle + 0.9f);
+	const float U = float(Delta.X * Ca + Delta.Y * Sa);
+	const float V = float(-Delta.X * Sa + Delta.Y * Ca) * 1.7f;
+	const float Warp = 1.f + 0.3f * Fbm(InSeed + 41, P * 0.0006f, 2);
+	const float M = 1.f - FMath::SmoothStep(0.f, IslandRadius * 0.62f * Warp, FMath::Sqrt(U * U + V * V));
+	constexpr float Terrace = 650.f;
+	const float Raw = (FMath::Pow(M, 1.3f) * 3000.f * Land + 450.f * Fbm(InSeed + 53, P * 0.0012f, 2) * M) / Terrace;
+	const float Massif = FMath::Max(0.f, (FMath::FloorToFloat(Raw) + FMath::SmoothStep(0.6f, 1.f, FMath::Frac(Raw))) * Terrace);
+
+	const float Ripple = 30.f * Fbm(InSeed + 3, P * 0.0025f, 2);
+	return Base + Hills + Massif + Ripple;
 }
 
 float AHorizonIsland::SampleSlopeDegrees(int32 InSeed, const FVector2D& P)
@@ -103,13 +191,13 @@ float AHorizonIsland::SampleSlopeDegrees(int32 InSeed, const FVector2D& P)
 	const float Dx = SampleHeight(InSeed, P + FVector2D(Step, 0)) - SampleHeight(InSeed, P - FVector2D(Step, 0));
 	const float Dy = SampleHeight(InSeed, P + FVector2D(0, Step)) - SampleHeight(InSeed, P - FVector2D(0, Step));
 	const FVector Normal = FVector(-Dx, -Dy, 2.f * Step).GetSafeNormal();
-	return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Normal.Z, -1.f, 1.f)));
+	return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float(Normal.Z), -1.f, 1.f)));
 }
 
 FVector AHorizonIsland::FindSpawnPoint(int32 InSeed, int32 Index)
 {
-	// Walk outward along a ray until we reach dry, gentle ground near the coast.
-	const float Angle = FMath::DegreesToRadians(20.f + 25.f * float(Index));
+	// Walk inward along a ray (away from the cliff side) until dry, gentle ground near the coast.
+	const float Angle = FMath::DegreesToRadians(float(InSeed % 360) + 180.f + 25.f * float(Index));
 	const FVector2D Dir(FMath::Cos(Angle), FMath::Sin(Angle));
 	FVector2D Best = FVector2D::ZeroVector;
 	for (float R = IslandRadius * 1.2f; R > 0.f; R -= 100.f)
@@ -128,109 +216,174 @@ void AHorizonIsland::Build(int32 InSeed)
 {
 	Seed = InSeed;
 	BuildTerrain();
+	BuildWater();
 	BuildEnvironment();
 }
 
 void AHorizonIsland::BuildTerrain()
 {
-	constexpr int32 Res = 160;
-	constexpr float Step = (2.f * TerrainExtent) / float(Res - 1);
+	const UHorizonVisualSettings& Look = UHorizonVisualSettings::Get();
+	constexpr int32 Res = FGrid::Res;
 
-	TArray<FVector> GridPos;
-	GridPos.SetNumUninitialized(Res * Res);
+	TArray<FVector> Pos;
+	Pos.SetNumUninitialized(Res * Res);
 	for (int32 Y = 0; Y < Res; ++Y)
 	{
 		for (int32 X = 0; X < Res; ++X)
 		{
-			const FVector2D P(-TerrainExtent + X * Step, -TerrainExtent + Y * Step);
-			GridPos[Y * Res + X] = FVector(P, SampleHeight(Seed, P));
+			const FVector2D P = FGrid::At(X, Y);
+			Pos[Y * Res + X] = FVector(P, SampleHeight(Seed, P));
 		}
 	}
-
-	auto GridNormal = [&](int32 X, int32 Y)
+	auto SmoothNormal = [&](int32 Index)
 	{
-		const FVector& L = GridPos[Y * Res + FMath::Max(X - 1, 0)];
-		const FVector& R = GridPos[Y * Res + FMath::Min(X + 1, Res - 1)];
-		const FVector& D = GridPos[FMath::Max(Y - 1, 0) * Res + X];
-		const FVector& U = GridPos[FMath::Min(Y + 1, Res - 1) * Res + X];
-		return FVector::CrossProduct(U - D, R - L).GetSafeNormal() * -1.f;
+		const int32 X = Index % Res, Y = Index / Res;
+		const FVector& L = Pos[Y * Res + FMath::Max(X - 1, 0)];
+		const FVector& R = Pos[Y * Res + FMath::Min(X + 1, Res - 1)];
+		const FVector& D = Pos[FMath::Max(Y - 1, 0) * Res + X];
+		const FVector& U = Pos[FMath::Min(Y + 1, Res - 1) * Res + X];
+		const FVector N = FVector::CrossProduct(R - L, U - D).GetSafeNormal();
+		return N.Z < 0.f ? -N : N;
 	};
 
-	struct FSection
+	FSection Sections[TerrainBandCount];
+	FGrid::ForEachTriangle([&](int32 A, int32 B, int32 C)
 	{
-		TArray<FVector> Vertices;
-		TArray<FVector> Normals;
-		TArray<FVector2D> UVs;
-		TArray<int32> Triangles;
-		TMap<int32, int32> Remap;
-	};
-	FSection Sections[BandCount];
-
-	auto AddVertex = [&](FSection& S, int32 GridIndex)
-	{
-		if (const int32* Existing = S.Remap.Find(GridIndex))
+		const FVector Center = (Pos[A] + Pos[B] + Pos[C]) / 3.f;
+		const float Up = float(FMath::Abs(FVector::CrossProduct(Pos[B] - Pos[A], Pos[C] - Pos[A]).GetSafeNormal().Z));
+		ETerrainBand Band = Grass;
+		if (Center.Z < -50.f)
 		{
-			return *Existing;
+			Band = Seabed;
 		}
-		const int32 X = GridIndex % Res, Y = GridIndex / Res;
-		const int32 New = S.Vertices.Add(GridPos[GridIndex]);
-		FVector N = GridNormal(X, Y);
-		S.Normals.Add(N.Z < 0.f ? -N : N);
-		S.UVs.Add(FVector2D(GridPos[GridIndex]) / 400.f);
-		S.Remap.Add(GridIndex, New);
-		return New;
-	};
-
-	auto Classify = [](float Height, float NormalZ)
-	{
-		if (Height < -60.f) return Seabed;
-		if (NormalZ < 0.78f && Height > 150.f) return Rock;
-		if (Height < 110.f) return Sand;
-		return Height > 1250.f ? Rock : Grass;
-	};
-
-	for (int32 Y = 0; Y < Res - 1; ++Y)
-	{
-		for (int32 X = 0; X < Res - 1; ++X)
+		else if ((Up < 0.74f && Center.Z > 60.f) || Center.Z > 2700.f)
 		{
-			const int32 I00 = Y * Res + X, I10 = I00 + 1, I01 = I00 + Res, I11 = I01 + 1;
-			const int32 Quads[2][3] = {{I00, I01, I11}, {I00, I11, I10}};
-			for (const auto& Tri : Quads)
+			Band = Rock;
+		}
+		else if (Center.Z < 120.f)
+		{
+			Band = Sand;
+		}
+		else if (Fbm(Seed + 29, FVector2D(Center) * 0.0009f, 2) > 0.08f)
+		{
+			Band = GrassDark;
+		}
+
+		FSection& S = Sections[Band];
+		if (Band == Rock)
+		{
+			S.AddFaceted(Pos[A], Pos[B], Pos[C]); // low-poly cliff facets
+		}
+		else
+		{
+			for (const int32 I : {A, B, C})
 			{
-				const FVector& A = GridPos[Tri[0]];
-				const FVector& B = GridPos[Tri[1]];
-				const FVector& C = GridPos[Tri[2]];
-				const float NormalZ = FMath::Abs(FVector::CrossProduct(B - A, C - A).GetSafeNormal().Z);
-				FSection& S = Sections[Classify((A.Z + B.Z + C.Z) / 3.f, NormalZ)];
-				S.Triangles.Add(AddVertex(S, Tri[0]));
-				S.Triangles.Add(AddVertex(S, Tri[1]));
-				S.Triangles.Add(AddVertex(S, Tri[2]));
+				S.AddShared(I, Pos[I], SmoothNormal(I));
 			}
 		}
-	}
+	});
 
+	const FLinearColor Colors[TerrainBandCount] = {Look.Seabed, Look.Sand, Look.Grass, Look.GrassDark, Look.Rock};
 	UHorizonMaterialLibrary* Materials = UHorizonMaterialLibrary::Get(this);
 	Terrain->ClearAllMeshSections();
-	for (int32 Band = 0; Band < BandCount; ++Band)
+	for (int32 Band = 0; Band < TerrainBandCount; ++Band)
 	{
 		FSection& S = Sections[Band];
 		Terrain->CreateMeshSection(Band, S.Vertices, S.Triangles, S.Normals, S.UVs, {}, {}, /*bCreateCollision*/ true);
-		Terrain->SetMaterial(Band, Materials->GetColorMaterial(BandColors[Band]));
+		Terrain->SetMaterial(Band, Materials->GetColorMaterial(Colors[Band]));
+	}
+}
+
+void AHorizonIsland::BuildWater()
+{
+	const UHorizonVisualSettings& Look = UHorizonVisualSettings::Get();
+	UHorizonMaterialLibrary* Materials = UHorizonMaterialLibrary::Get(this);
+	UMaterialInstanceDynamic* DepthWater = Materials->GetWaterMaterial();
+
+	if (UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
+	{
+		Water->SetStaticMesh(Plane);
+		Water->SetWorldScale3D(FVector(TerrainExtent * 4.4f / 100.f));
+		Water->SetMaterial(0, DepthWater ? static_cast<UMaterialInterface*>(DepthWater) : Materials->GetColorMaterial(Look.Deep));
+	}
+
+	// Translucent depth material: one surface everywhere; the material derives depth color and foam itself.
+	if (DepthWater)
+	{
+		Water->SetWorldLocation(FVector(0, 0, SeaLevel));
+		WaterSurface->ClearAllMeshSections();
+		return;
+	}
+
+	// Opaque fallback: color the surface by the depth of the seabed below (lagoon → deep) with a foam ring.
+	Water->SetWorldLocation(FVector(0, 0, SeaLevel - 3.f));
+	constexpr int32 Res = FGrid::Res;
+	TArray<float> Depth;
+	Depth.SetNumUninitialized(Res * Res);
+	for (int32 I = 0; I < Res * Res; ++I)
+	{
+		Depth[I] = SeaLevel - SampleHeight(Seed, FGrid::At(I % Res, I / Res));
+	}
+
+	FSection Sections[WaterBandCount];
+	FGrid::ForEachTriangle([&](int32 A, int32 B, int32 C)
+	{
+		const float MinDepth = FMath::Min3(Depth[A], Depth[B], Depth[C]);
+		if (MinDepth < -15.f && FMath::Max3(Depth[A], Depth[B], Depth[C]) < 0.f)
+		{
+			return; // fully under dry land
+		}
+		const float Avg = (Depth[A] + Depth[B] + Depth[C]) / 3.f;
+		const EWaterBand Band = MinDepth < Look.Bands.X ? Foam : Avg < Look.Bands.Y ? Shallow : Avg < Look.Bands.Z ? Mid : Deep;
+		for (const int32 I : {A, B, C})
+		{
+			const FVector2D P = FGrid::At(I % Res, I / Res);
+			Sections[Band].AddShared(I, FVector(P, SeaLevel), FVector::UpVector);
+		}
+	});
+
+	const FLinearColor Colors[WaterBandCount] = {Look.Foam, Look.Shallow, Look.MidWater, Look.Deep};
+	WaterSurface->ClearAllMeshSections();
+	for (int32 Band = 0; Band < WaterBandCount; ++Band)
+	{
+		FSection& S = Sections[Band];
+		WaterSurface->CreateMeshSection(Band, S.Vertices, S.Triangles, S.Normals, S.UVs, {}, {}, false);
+		WaterSurface->SetMaterial(Band, Materials->GetColorMaterial(Colors[Band]));
 	}
 }
 
 void AHorizonIsland::BuildEnvironment()
 {
-	if (UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
-	{
-		Water->SetStaticMesh(Plane);
-		Water->SetWorldLocation(FVector(0, 0, SeaLevel));
-		Water->SetWorldScale3D(FVector(TerrainExtent * 2.2f / 100.f));
-		Water->SetMaterial(0, UHorizonMaterialLibrary::Get(this)->GetColorMaterial(FLinearColor(0.05f, 0.42f, 0.55f)));
-	}
+	const UHorizonVisualSettings& Look = UHorizonVisualSettings::Get();
 
-	Sun->SetWorldRotation(FRotator(-42.f, 35.f + float(Seed % 90), 0.f));
+	Sun->SetIntensity(Look.SunIntensity);
+	Sun->SetLightColor(Look.SunColor);
+	Sun->SetWorldRotation(Look.SunRotation + FRotator(0.f, float(Seed % 60) - 30.f, 0.f));
+	SkyLight->SetIntensity(Look.SkyLightIntensity);
 	SkyLight->RecaptureSky();
+
+	Fog->SetFogDensity(Look.FogDensity);
+	Fog->SetFogInscatteringColor(Look.FogColor);
+
+	UMaterialInterface* CloudMaterial = Look.bVolumetricClouds ? Look.CloudMaterial.LoadSynchronous() : nullptr;
+	Clouds->SetMaterial(CloudMaterial);
+	Clouds->SetVisibility(CloudMaterial != nullptr);
+
+	FPostProcessSettings& PP = Grading->Settings;
+	PP.bOverride_ColorSaturation = true;
+	PP.ColorSaturation = FVector4(Look.Saturation, Look.Saturation, Look.Saturation, 1.f);
+	PP.bOverride_ColorContrast = true;
+	PP.ColorContrast = FVector4(Look.Contrast, Look.Contrast, Look.Contrast, 1.f);
+	PP.bOverride_BloomIntensity = true;
+	PP.BloomIntensity = Look.Bloom;
+	PP.bOverride_VignetteIntensity = true;
+	PP.VignetteIntensity = Look.Vignette;
+	PP.bOverride_AutoExposureBias = true;
+	PP.AutoExposureBias = Look.ExposureBias;
+	PP.bOverride_WhiteTemp = true;
+	PP.WhiteTemp = Look.WhiteTemperature;
+	PP.bOverride_MotionBlurAmount = true;
+	PP.MotionBlurAmount = 0.f;
 
 	if (!Ocean)
 	{

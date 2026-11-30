@@ -20,7 +20,15 @@ public:
 
 	UMaterialInstanceDynamic* GetColorMaterial(const FLinearColor& Color);
 
+	/** Translucent depth water if the asset exists (see Horizon Look); nullptr otherwise. */
+	UMaterialInstanceDynamic* GetWaterMaterial();
+
 private:
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> Water;
+
+	bool bWaterResolved = false;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInterface> BaseMaterial;
 
@@ -30,7 +38,7 @@ private:
 
 namespace HorizonVisuals
 {
-	/** Engine material with a "Color" vector parameter; replaced by the stylized master material later. */
+	/** Fallback when Horizon Look has no SurfaceMaterial: engine material with a "Color" vector parameter. */
 	inline const TCHAR* BaseMaterialPath = TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial");
 
 	enum class ECollisionMode : uint8 { FromPart, None };

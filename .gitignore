@@ -12,3 +12,5 @@ Saved/
 *.sdf
 *.suo
 *.xcworkspace
+__pycache__/
+*.pyc

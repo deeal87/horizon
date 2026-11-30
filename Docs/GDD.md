@@ -1,6 +1,6 @@
 # HORIZON – Islands of Tomorrow · Game Design Document
 
-Version 0.1 · Status: Pre-Production · Engine: Unreal Engine 5.6+ · Plattform: Windows (Steam)
+Version 0.1 · Status: Pre-Production · Engine: Unreal Engine 5.8.4 · Plattform: Windows (Steam)
 
 ## 1. Vision
 
@@ -119,9 +119,9 @@ Höhlen, Ruinen, Schiffswracks, Unterwassergebiete, verlassene Forschungsstation
 - Stationen: gleiches Bausystem wie Inseln in Schwerelosigkeitsvariante.
 - Interplanetare Logistik: automatisierte Frachtrouten wie Handelsrouten in Stufe 2 (konsistente Mechanik).
 
-## 10. Artstyle – „Tomorrow-Punk“
+## 10. Artstyle
 
-Stylisiert, warm, sauber: abgerundete Silhouetten, handgemalte Farbverläufe auf PBR-Basis, starke Farbpalette (Lagunentürkis, Korallenrot, Sonnengelb, Abendviolett), Kontrast durch Licht statt durch Detailrauschen. Technik ab Stufe 3 im „Retrofuturismus mit Naturmaterialien“ (Holz + Messing + Glas). Charaktere: proportional leicht stilisiert (Kopf 1:6.5), ausdrucksstarke Gesichter.
+Sonniges Stylized-PBR: gesättigtes Türkiswasser mit Schaumrändern, facettierte Klippen, üppige Palmen, Holz-und-Stroh-Architektur auf den Inseln, leuchtende Alien-Flora auf Planeten, klobige Block-Technik in der Raumfahrt. Verbindliche Paletten, Formensprache, Licht- und Materialregeln: **[ART_DIRECTION.md](ART_DIRECTION.md)**.
 
 ## 11. Charakter-Editor
 

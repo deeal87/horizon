@@ -18,7 +18,7 @@
 | P0-12 | MP-Welt erneut laden | Weltbrowser → Hosten | implementiert |
 | P0-13 | Spieler erneut verbinden | Logout-Datensatz + „Erneut verbinden“ | implementiert |
 
-Verifikation: `HorizonPersistence` automatisiert getestet (CTest). UE-Teile: manueller Testplan unten, sobald mit UE 5.6 gebaut.
+Verifikation: `HorizonPersistence` automatisiert getestet (CTest). UE-Teile: manueller Testplan unten, sobald mit UE 5.8.4 gebaut.
 
 ### Manueller Testplan P0
 1. Start → Charakter anlegen (Name, Geschlecht „divers“, Farben) → Speichern → Neustart → Charakter unverändert.
@@ -41,6 +41,11 @@ Ziel: 45 Minuten Spielzeit, eine vollständige Kette Holz → Bretter → Werkst
 | P0 | UE-Build unter Windows verifizieren, Compile-Fixes | 1 | S |
 | P0 | Automation Tests: Save-Roundtrip, Inventar, Bauvalidierung | 1 | M |
 | P0 | Skeletal-Mesh-Basischarakter (eigenes Rig, Blender) + Locomotion-Anims | 1 | L |
+| P0 | Editor-Skript `create_horizon_materials.py` in UE 5.8.4 ausführen, Wasser/Look gegen Art Direction abnehmen | 1 | S |
+| P1 | Blender-Generator für Low-Poly-Props (Palmen, Felsen, Hütten) → ein Mesh pro Prop + LODs, ersetzt Primitive-Komposition | 2 | L |
+| P1 | Instanced Rendering (HISM) für Ressourcenknoten, sobald Props Einzel-Meshes sind | 2 | M |
+| P1 | Wasser: Wellen-Normals, Uferschaum-Animation, Unterwasser-Postprocess | 2 | M |
+| P2 | Alien-Biom-Kit (Ref. Planeten) und Block-Tech-Kit für Stationen (Ref. Raumfahrt) | 5 | XL |
 | P0 | `UHorizonCustomizationCatalog` (Primary Data Asset) statt Primitive-Proxy | 1 | M |
 | P1 | Crafting-Komponente + Rezepte (datengetrieben) | 2 | M |
 | P1 | Produktionsgebäude mit Zyklus (Sägewerk: Holz → Bretter) | 2 | M |

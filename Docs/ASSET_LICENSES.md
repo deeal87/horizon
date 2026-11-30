@@ -5,9 +5,13 @@ Regel: Kein Asset ohne Eintrag in dieser Tabelle in `Content/`. Pflichtfelder vo
 | Asset / Paket | Quelle | Lizenz | Kommerziell | Weitergabe im Build | Änderungen | Attribution | Einschränkungen | Status |
 |---|---|---|---|---|---|---|---|---|
 | Engine BasicShapes (Cube, Sphere, Cylinder, Cone, Plane), BasicShapeMaterial | Unreal Engine | Unreal Engine EULA | ja | ja (nur in UE-Projekten) | ja | nein | nur mit Unreal Engine | Prototyp-Platzhalter |
+| `/Engine/EngineSky` (Volumetric-Cloud-Material) | Unreal Engine | Unreal Engine EULA | ja | ja (nur in UE-Projekten) | ja | nein | nur mit Unreal Engine | in Verwendung |
+| `M_HorizonStylized`, `M_HorizonWater` (per Skript erzeugt) | eigener Code (`Tools/Unreal`) | Projekteigentum | ja | ja | ja | – | – | in Verwendung |
 | `/Engine/Maps/Entry` | Unreal Engine | Unreal Engine EULA | ja | ja | – | nein | – | Prototyp |
 | Roboto (Standard-UI-Font der Engine) | Google / UE | Apache 2.0 | ja | ja | ja | Lizenztext beilegen | – | in Verwendung |
 | Prozedurales Insel-Terrain, Charakter-Proxy | eigener Code | Projekteigentum | ja | ja | ja | – | – | Prototyp |
+
+Stil-Referenzbilder des Auftraggebers sind **nur Moodboard** – sie werden nicht ins Projekt importiert, nicht nachgebaut und nicht als Texturquelle verwendet.
 
 ## Prüfschema für neue Assets
 1. Quelle dokumentieren (URL, Kaufbeleg/Fab-Lizenzart „Standard“/„Personal“/„Professional“).

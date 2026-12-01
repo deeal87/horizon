@@ -5,6 +5,8 @@
 #include "Character/HorizonAppearance.h"
 #include "HorizonAppearanceComponent.generated.h"
 
+class UHorizonCustomizationCatalog;
+class USkeletalMeshComponent;
 class UStaticMeshComponent;
 
 /**
@@ -28,6 +30,12 @@ public:
 	/** Distance from component origin to the soles at Height = 1 (matches the default capsule). */
 	static constexpr float FootOffset = 88.f;
 
+	/** Skeletal body if the catalog provides one (nullptr → primitive proxy body). */
+	USkeletalMeshComponent* GetBodyMesh() const { return BodyMesh; }
+
+	/** Placement of the skeletal body under this component: soles at -FootOffset, Blender -Y forward → +X. */
+	static FTransform GetBodyMeshTransform() { return FTransform(FRotator(0, -90, 0), FVector(0, 0, -FootOffset)); }
+
 protected:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
@@ -36,6 +44,9 @@ private:
 
 	USceneComponent* MakeJoint(EJoint Joint, const FVector& Location);
 	void Rebuild();
+	void BuildProxyBody(const UHorizonCustomizationCatalog& Catalog, float Build);
+	bool BuildSkeletalBody(const UHorizonCustomizationCatalog& Catalog, float Build);
+	void ClearBody();
 
 	FHorizonAppearance Appearance;
 
@@ -44,6 +55,9 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Parts;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> BodyMesh;
 
 	float GaitPhase = 0.f;
 };

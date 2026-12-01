@@ -4,6 +4,8 @@
 #include "Core/HorizonGameData.h"
 #include "Core/HorizonLog.h"
 #include "Engine/Engine.h"
+#include "Animation/AnimSequence.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Misc/PackageName.h"
 #if WITH_EDITOR
@@ -107,9 +109,12 @@ TConstArrayView<FLinearColor> UHorizonCustomizationCatalog::GetPalette(EHorizonC
 	return Def ? TConstArrayView<FLinearColor>(Def->Palette) : TConstArrayView<FLinearColor>();
 }
 
-void UHorizonCustomizationCatalog::GatherParts(const FHorizonAppearance& Appearance, TArray<FHorizonAppearancePart>& Out) const
+void UHorizonCustomizationCatalog::GatherParts(const FHorizonAppearance& Appearance, TArray<FHorizonAppearancePart>& Out, bool bIncludeBase) const
 {
-	Out.Append(BaseParts);
+	if (bIncludeBase)
+	{
+		Out.Append(BaseParts);
+	}
 	for (int32 I = 0; I < int32(EHorizonAppearanceSlot::Count); ++I)
 	{
 		const EHorizonAppearanceSlot Slot = EHorizonAppearanceSlot(I);
@@ -233,6 +238,7 @@ namespace
 		FPart& Rot(const FRotator& R) { P.Rotation = R; return *this; }
 		FPart& Build() { P.bScaleWithBuild = true; return *this; }
 		FPart& Mirror() { P.bMirrorY = true; return *this; }
+		FPart& On(const TCHAR* Bone) { P.Bone = FName(Bone); return *this; }
 		operator FHorizonAppearancePart() const { return P; }
 	};
 
@@ -372,7 +378,7 @@ void UHorizonCustomizationCatalog::ResetToPrototypeDefaults()
 	// Outfit (torso; jacket and hoodie add long sleeves over the forearm)
 	{
 		FHorizonAppearanceSlotDef& S = NewSlot(ESlot::Outfit, LOCTEXT("SlotOutfit", "Kleidung"));
-		const FHorizonAppearancePart LongSleeve = FPart(EJoint::Arms, Cylinder, {0, 0, -31}, {9.5f, 9.5f, 24.2f}, ESrc::Outfit).Build();
+		const FHorizonAppearancePart LongSleeve = FPart(EJoint::Arms, Cylinder, {0, 0, -31}, {9.5f, 9.5f, 24.2f}, ESrc::Outfit).Build().On(TEXT("lowerarm"));
 		AddOption(S, TEXT("Outfit.Shirt"), LOCTEXT("OutfitShirt", "Shirt"), {FPart(EJoint::Torso, Cylinder, {0, 0, 22}, {26, 36, 45}, ESrc::Outfit).Build()});
 		AddOption(S, TEXT("Outfit.Hoodie"), LOCTEXT("OutfitHoodie", "Hoodie"), {
 			FPart(EJoint::Torso, Cylinder, {0, 0, 22}, {28, 38, 46}, ESrc::Outfit).Build(),
@@ -393,14 +399,14 @@ void UHorizonCustomizationCatalog::ResetToPrototypeDefaults()
 	{
 		FHorizonAppearanceSlotDef& S = NewSlot(ESlot::Shoes, LOCTEXT("SlotShoes", "Schuhe"));
 		AddOption(S, TEXT("Shoes.Sneaker"), LOCTEXT("ShoesSneaker", "Sneaker"), {
-			FPart(EJoint::Legs, Cube, {4, 0, -52}, {24, 13, 8}, ESrc::Accent),
-			Fixed(EJoint::Legs, Cube, {4, 0, -56.5f}, {25, 14, 2.5f}, White)});
+			FPart(EJoint::Legs, Cube, {4, 0, -52}, {24, 13, 8}, ESrc::Accent).On(TEXT("foot")),
+			Fixed(EJoint::Legs, Cube, {4, 0, -56.5f}, {25, 14, 2.5f}, White).On(TEXT("foot"))});
 		AddOption(S, TEXT("Shoes.Boots"), LOCTEXT("ShoesBoots", "Stiefel"), {
-			Fixed(EJoint::Legs, Cylinder, {0, 0, -46}, {15, 15, 16}, FLinearColor(0.35f, 0.22f, 0.13f)).Build(),
-			Fixed(EJoint::Legs, Cube, {5, 0, -54}, {24, 14, 6}, FLinearColor(0.3f, 0.18f, 0.1f))});
+			Fixed(EJoint::Legs, Cylinder, {0, 0, -46}, {15, 15, 16}, FLinearColor(0.35f, 0.22f, 0.13f)).Build().On(TEXT("foot")),
+			Fixed(EJoint::Legs, Cube, {5, 0, -54}, {24, 14, 6}, FLinearColor(0.3f, 0.18f, 0.1f)).On(TEXT("foot"))});
 		AddOption(S, TEXT("Shoes.Sandals"), LOCTEXT("ShoesSandals", "Sandalen"), {
-			FPart(EJoint::Legs, Cube, {4, 0, -53}, {22, 11, 6}, ESrc::Skin),
-			Fixed(EJoint::Legs, Cube, {4, 0, -56.5f}, {24, 12, 2}, FLinearColor(0.45f, 0.3f, 0.18f))});
+			FPart(EJoint::Legs, Cube, {4, 0, -53}, {22, 11, 6}, ESrc::Skin).On(TEXT("foot")),
+			Fixed(EJoint::Legs, Cube, {4, 0, -56.5f}, {24, 12, 2}, FLinearColor(0.45f, 0.3f, 0.18f)).On(TEXT("foot"))});
 	}
 
 	// Accessory
@@ -428,6 +434,19 @@ void UHorizonCustomizationCatalog::ResetToPrototypeDefaults()
 		AddOption(S, TEXT("Voice.Bright"), LOCTEXT("VoiceBright", "Hell"));
 		AddOption(S, TEXT("Voice.Deep"), LOCTEXT("VoiceDeep", "Tief"));
 	}
+
+	// Skeletal body from Tools/Unreal/import_character.py. Missing assets → primitive proxy body.
+	Body = FHorizonBodyDef();
+	Body.Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Horizon/Characters/Body/SK_HorizonBody.SK_HorizonBody")));
+	Body.Idle = TSoftObjectPtr<UAnimSequence>(FSoftObjectPath(TEXT("/Game/Horizon/Characters/Body/SK_HorizonBodyArmature_Idle.SK_HorizonBodyArmature_Idle")));
+	Body.Walk = TSoftObjectPtr<UAnimSequence>(FSoftObjectPath(TEXT("/Game/Horizon/Characters/Body/SK_HorizonBodyArmature_Walk.SK_HorizonBodyArmature_Walk")));
+	Body.Run = TSoftObjectPtr<UAnimSequence>(FSoftObjectPath(TEXT("/Game/Horizon/Characters/Body/SK_HorizonBodyArmature_Run.SK_HorizonBodyArmature_Run")));
+	Body.Materials = {
+		{TEXT("Skin"), ESrc::Skin, FLinearColor::White},
+		{TEXT("Outfit"), ESrc::Outfit, FLinearColor::White},
+		{TEXT("Accent"), ESrc::Accent, FLinearColor::White},
+		{TEXT("Legs"), ESrc::Accent, Shade(0.8f)},
+	};
 
 	const TPair<EColor, FText> ColorNames[] = {
 		{EColor::Skin, LOCTEXT("ColorSkin", "Hautton")},

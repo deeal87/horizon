@@ -17,6 +17,12 @@
 3. Farben, Licht, Wolken und Post-Processing: *Project Settings → Game → Horizon Look*.
 4. Props/Gebäude (Platzhalter aus Grundformen): `Tools/Content/generate_game_data.py` bearbeiten → ausführen → schreibt `Config/DefaultGame.ini`.
 5. Charakter-Anpassung: `/Game/Horizon/Characters/DA_CustomizationCatalog` (Slots, Optionen, Paletten, Teile). Neu anlegen bzw. auf Prototyp-Werte zurücksetzen mit `Tools/Unreal/create_customization_catalog.py` oder im Asset per Button *Reset To Prototype Defaults*. Optionen nur **anhängen**, nie umsortieren/löschen – Profile speichern den Index. Fehlt das Asset oder ist es ungültig (*Validate Assets*), nutzt das Spiel die eingebauten Prototyp-Werte.
+6. Basis-Charakter (Skeletal Mesh + Idle/Walk/Run), Editor geschlossen:
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python Tools/Blender/generate_character.py
+& "<UE>\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\Horizon.uproject" -run=pythonscript -script="$PWD/Tools/Unreal/import_character.py"
+```
+   Schreibt `Art/Characters/SK_HorizonBody.fbx/.blend`, importiert nach `/Game/Horizon/Characters/Body/`, trägt Mesh/Animationen im Katalog (*Body*) ein und aktiviert Skeletal-Nutzung für `M_HorizonStylized`. Ohne Body-Asset fällt das Spiel auf den Grundformen-Körper zurück. Rig-Konventionen (Knochen auf den Proxy-Gelenken, Materialslots, Morphs *Slim/Sturdy*) stehen im Kopf des Blender-Skripts.
 
 ## Multiplayer lokal testen
 - Editor → Play-Optionen: *Number of Players* = 3, *Net Mode* = **Play Standalone**, *Run Under One Process* = aus.

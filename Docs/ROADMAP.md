@@ -40,7 +40,7 @@ Ziel: 45 Minuten Spielzeit, eine vollständige Kette Holz → Bretter → Werkst
 |---|---|---|---|
 | P0 | ✅ UE-Build unter Windows verifizieren, Compile-Fixes (UE 5.8.4, 2026-11-30) | 1 | S |
 | P0 | ✅ Automation Tests: Save-Roundtrip, Inventar, Bauvalidierung (`Horizon.*`, 2026-11-30) | 1 | M |
-| P0 | Skeletal-Mesh-Basischarakter (eigenes Rig, Blender) + Locomotion-Anims | 1 | L |
+| P0 | ✅ Skeletal-Mesh-Basischarakter (eigenes Rig, Blender) + Locomotion-Anims (2026-12-01; prozedural generiert, Programmer-Art – finale Modellierung offen) | 1 | L |
 | P0 | Editor-Skript `create_horizon_materials.py` in UE 5.8.4 ausführen, Wasser/Look gegen Art Direction abnehmen | 1 | S |
 | P1 | Blender-Generator für Low-Poly-Props (Palmen, Felsen, Hütten) → ein Mesh pro Prop + LODs, ersetzt Primitive-Komposition | 2 | L |
 | P1 | Instanced Rendering (HISM) für Ressourcenknoten, sobald Props Einzel-Meshes sind | 2 | M |

@@ -6,6 +6,7 @@
 #include "Subsystems/EngineSubsystem.h"
 #include "HorizonCustomizationCatalog.generated.h"
 
+class UAnimSequence;
 class UStaticMesh;
 class USkeletalMesh;
 
@@ -67,6 +68,68 @@ struct HORIZON_API FHorizonAppearancePart
 	/** Adds a copy mirrored across the Y axis (eyes, earrings, …). */
 	UPROPERTY(EditAnywhere, Category = "Part")
 	bool bMirrorY = false;
+
+	/**
+	 * Skeletal body only: bone this part rides on. Empty = joint default (Torso → spine_01, Head → head,
+	 * Arms → upperarm, Legs → thigh). For Arms/Legs the side suffix _l/_r is appended.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Part")
+	FName Bone;
+};
+
+/** Material slot of the skeletal body and where its color comes from. */
+USTRUCT()
+struct HORIZON_API FHorizonBodyMaterialSlot
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Body")
+	FName SlotName;
+
+	UPROPERTY(EditAnywhere, Category = "Body")
+	EHorizonPartColor ColorSource = EHorizonPartColor::Skin;
+
+	UPROPERTY(EditAnywhere, Category = "Body")
+	FLinearColor Color = FLinearColor::White;
+};
+
+/**
+ * Skeletal base body (Tools/Blender/generate_character.py → Tools/Unreal/import_character.py).
+ * When Mesh loads, it replaces BaseParts and the procedural limb swing; option parts attach to its bones.
+ */
+USTRUCT()
+struct HORIZON_API FHorizonBodyDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Body")
+	TSoftObjectPtr<USkeletalMesh> Mesh;
+
+	UPROPERTY(EditAnywhere, Category = "Body")
+	TSoftObjectPtr<UAnimSequence> Idle;
+
+	UPROPERTY(EditAnywhere, Category = "Body")
+	TSoftObjectPtr<UAnimSequence> Walk;
+
+	UPROPERTY(EditAnywhere, Category = "Body")
+	TSoftObjectPtr<UAnimSequence> Run;
+
+	/** Ground speed (cm/s) the walk / run cycles were authored for; playback rate follows the real speed. */
+	UPROPERTY(EditAnywhere, Category = "Body", meta = (ClampMin = 10))
+	float WalkSpeed = 230.f;
+
+	UPROPERTY(EditAnywhere, Category = "Body", meta = (ClampMin = 10))
+	float RunSpeed = 480.f;
+
+	/** Morph targets driven by FHorizonAppearance::BodyBuild (below / above the neutral build). */
+	UPROPERTY(EditAnywhere, Category = "Body")
+	FName SlimMorph = TEXT("Slim");
+
+	UPROPERTY(EditAnywhere, Category = "Body")
+	FName SturdyMorph = TEXT("Sturdy");
+
+	UPROPERTY(EditAnywhere, Category = "Body")
+	TArray<FHorizonBodyMaterialSlot> Materials;
 };
 
 USTRUCT()
@@ -147,7 +210,7 @@ public:
 	TConstArrayView<FLinearColor> GetPalette(EHorizonColorSlot Slot) const;
 
 	/** Base body + the selected option of every slot. */
-	void GatherParts(const FHorizonAppearance& Appearance, TArray<FHorizonAppearancePart>& Out) const;
+	void GatherParts(const FHorizonAppearance& Appearance, TArray<FHorizonAppearancePart>& Out, bool bIncludeBase = true) const;
 
 	/** Every slot and color slot present exactly once, non-empty, unique ids, meshes set. */
 	bool Validate(TArray<FText>& OutErrors) const;
@@ -169,6 +232,9 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Catalog")
 	TArray<FHorizonColorSlotDef> ColorSlots;
+
+	UPROPERTY(EditAnywhere, Category = "Catalog")
+	FHorizonBodyDef Body;
 
 private:
 	const FHorizonAppearanceSlotDef* FindSlot(EHorizonAppearanceSlot Slot) const;

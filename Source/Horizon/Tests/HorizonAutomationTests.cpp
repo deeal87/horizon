@@ -8,6 +8,9 @@
 #include "Building/HorizonBuildComponent.h"
 #include "Character/HorizonAppearanceComponent.h"
 #include "Character/HorizonCustomizationCatalog.h"
+#include "Character/HorizonLocomotionAnimInstance.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Misc/PackageName.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/HorizonGameData.h"
 #include "Engine/CollisionProfile.h"
@@ -468,7 +471,8 @@ bool FHorizonAppearanceBuildTest::RunTest(const FString&)
 		Body->ApplyAppearance(Look);
 
 		TArray<FHorizonAppearancePart> Parts;
-		Catalog.GatherParts(Body->GetAppearance(), Parts);
+		// Skeletal body replaces the base parts; the proxy builds them from primitives.
+		Catalog.GatherParts(Body->GetAppearance(), Parts, /*bIncludeBase*/ Body->GetBodyMesh() == nullptr);
 		int32 Expected = 0;
 		for (const FHorizonAppearancePart& P : Parts)
 		{
@@ -479,6 +483,72 @@ bool FHorizonAppearanceBuildTest::RunTest(const FString&)
 		Owner->GetComponents(Meshes);
 		TestEqual(FString::Printf(TEXT("Seed %d: one mesh per catalog part"), Seed), Meshes.Num(), Expected);
 		TestTrue(TEXT("All meshes resolved"), Meshes.FindByPredicate([](const UStaticMeshComponent* M) { return !M->GetStaticMesh(); }) == nullptr);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHorizonSkeletalBodyTest, "Horizon.Customization.SkeletalBody", HorizonTests::Flags)
+bool FHorizonSkeletalBodyTest::RunTest(const FString&)
+{
+	const UHorizonCustomizationCatalog& Catalog = UHorizonCustomizationCatalog::Get();
+	if (Catalog.Body.Mesh.IsNull() || !FPackageName::DoesPackageExist(Catalog.Body.Mesh.ToSoftObjectPath().GetLongPackageName()))
+	{
+		AddWarning(TEXT("Skeletal body asset missing - run Tools/Unreal/import_character.py. Proxy body is used."));
+		return true;
+	}
+
+	FScopedTestWorld TW;
+	AActor* Owner = TW.World->SpawnActor<AActor>();
+	UHorizonAppearanceComponent* Body = NewObject<UHorizonAppearanceComponent>(Owner);
+	Owner->SetRootComponent(Body);
+	Body->RegisterComponent();
+
+	for (const float BodyBuild : {0.f, 3.f / 7.f, 1.f}) // slim, neutral (W = 1), sturdy
+	{
+		FHorizonAppearance Look = FHorizonAppearance::MakeRandom(7);
+		Look.BodyBuild = BodyBuild;
+		Look.Height = 1.f;
+		Body->ApplyAppearance(Look);
+		const float W = HorizonBody::BuildFactor(BodyBuild);
+		const FString Ctx = FString::Printf(TEXT("build %.2f"), W);
+
+		USkeletalMeshComponent* Mesh = Body->GetBodyMesh();
+		if (!TestNotNull(*(Ctx + TEXT(": skeletal body created")), Mesh))
+		{
+			return false;
+		}
+		TestTrue(*(Ctx + TEXT(": locomotion anim instance")), Cast<UHorizonLocomotionAnimInstance>(Mesh->GetAnimInstance()) != nullptr);
+		TestTrue(*(Ctx + TEXT(": mesh has morph targets")), Mesh->GetSkeletalMeshAsset()->GetMorphTargets().Num() >= 2);
+
+		// Evaluate one idle frame; bones must sit on the proxy joints (catalog parts depend on it).
+		Mesh->TickAnimation(0.f, false);
+		Mesh->RefreshBoneTransforms();
+		auto BoneInBody = [&](const TCHAR* Bone) { return Body->GetComponentTransform().InverseTransformPosition(Mesh->GetSocketLocation(FName(Bone))); };
+		auto Near = [&](const TCHAR* Bone, const FVector& Expected, float Tolerance)
+		{
+			const FVector Actual = BoneInBody(Bone);
+			TestTrue(FString::Printf(TEXT("%s: %s at %s (expected %s)"), *Ctx, Bone, *Actual.ToCompactString(), *Expected.ToCompactString()), Actual.Equals(Expected, Tolerance));
+		};
+		Near(TEXT("spine_01"), {0, 0, -30}, 1.5f);
+		Near(TEXT("head"), {0, 0, 30}, 2.5f);
+		Near(TEXT("upperarm_l"), {0, -21.f * W, 12}, 2.5f);
+		Near(TEXT("upperarm_r"), {0, 21.f * W, 12}, 2.5f);
+		Near(TEXT("thigh_l"), {0, -9.f * W, -31}, 1.5f);
+		Near(TEXT("thigh_r"), {0, 9.f * W, -31}, 1.5f);
+		Near(TEXT("foot_l"), {0, -9.f * W, -80}, 3.f);
+
+		// Facing: face parts (eyes, nose, mouth) ride on the head bone and must point along +X.
+		float MaxFaceX = -1000.f;
+		TArray<UStaticMeshComponent*> PartComps;
+		Owner->GetComponents(PartComps);
+		for (const UStaticMeshComponent* Part : PartComps)
+		{
+			if (Part->GetAttachSocketName() == TEXT("head"))
+			{
+				MaxFaceX = FMath::Max(MaxFaceX, float(Body->GetComponentTransform().InverseTransformPosition(Part->GetComponentLocation()).X));
+			}
+		}
+		TestTrue(FString::Printf(TEXT("%s: face points forward (max x %.1f)"), *Ctx, MaxFaceX), MaxFaceX > 12.f);
 	}
 	return true;
 }

@@ -49,6 +49,9 @@ def finish(mat):
 def stylized_surface():
     """Opaque, matte stylized PBR with a soft fresnel rim. Parameter 'Color' is set per prop at runtime."""
     mat = new_material("M_HorizonStylized")
+    # Also used by the skeletal character body (skinning + build morph targets).
+    mat.set_editor_property("used_with_skeletal_mesh", True)
+    mat.set_editor_property("used_with_morph_targets", True)
     color = vector(mat, "Color", (1.0, 1.0, 1.0), -600, 0)
     rough = scalar(mat, "Roughness", 0.82, -600, 200)
     rim_strength = scalar(mat, "RimStrength", 0.12, -600, 400)

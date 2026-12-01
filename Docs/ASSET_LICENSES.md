@@ -10,6 +10,7 @@ Regel: Kein Asset ohne Eintrag in dieser Tabelle in `Content/`. Pflichtfelder vo
 | `/Engine/Maps/Entry` | Unreal Engine | Unreal Engine EULA | ja | ja | – | nein | – | Prototyp |
 | Roboto (Standard-UI-Font der Engine) | Google / UE | Apache 2.0 | ja | ja | ja | Lizenztext beilegen | – | in Verwendung |
 | Prozedurales Insel-Terrain, Charakter-Proxy | eigener Code | Projekteigentum | ja | ja | ja | – | – | Prototyp |
+| Basis-Charakter `SK_HorizonBody` (Mesh, Rig, Idle/Walk/Run) | eigenes Skript `Tools/Blender/generate_character.py` (Blender 5.3) | Projekteigentum | ja | ja | ja | – | – | Prototyp |
 
 Stil-Referenzbilder des Auftraggebers sind **nur Moodboard** – sie werden nicht ins Projekt importiert, nicht nachgebaut und nicht als Texturquelle verwendet.
 

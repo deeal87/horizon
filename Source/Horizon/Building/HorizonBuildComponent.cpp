@@ -9,6 +9,7 @@
 #include "EnhancedInputComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "Inventory/HorizonCrafting.h"
 #include "Inventory/HorizonInventoryComponent.h"
 #include "Player/HorizonPlayerController.h"
 #include "Player/HorizonPlayerState.h"
@@ -202,7 +203,7 @@ void UHorizonBuildComponent::UpdatePreview()
 	}
 	PreviewTransform = FTransform(FRotator(0, Yaw, 0), Loc);
 	bPlacementValid = ValidatePlacement(GetWorld(), *Def, PreviewTransform, Character, RelocateTarget.Get(), InvalidReason);
-	if (bPlacementValid && !IsRelocating() && !Character->GetInventory()->HasItems(Def->Cost))
+	if (bPlacementValid && !IsRelocating() && !HorizonCrafting::CanAfford(Def->Cost, Character->GetInventory(), HorizonCrafting::GetSettlementStorage(GetWorld())))
 	{
 		bPlacementValid = false;
 		InvalidReason = LOCTEXT("NoResources", "Nicht genug Ressourcen");
@@ -308,7 +309,7 @@ void UHorizonBuildComponent::ServerPlace_Implementation(FGameplayTag BuildableId
 		ClientBuildFeedback(Reason, false);
 		return;
 	}
-	if (!Character->GetInventory()->RemoveItems(Def->Cost))
+	if (!HorizonCrafting::Consume(Def->Cost, Character->GetInventory(), HorizonCrafting::GetSettlementStorage(GetWorld())))
 	{
 		ClientBuildFeedback(LOCTEXT("NoResources", "Nicht genug Ressourcen"), false);
 		return;

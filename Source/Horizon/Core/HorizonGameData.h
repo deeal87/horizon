@@ -96,6 +96,14 @@ struct FHorizonResourceNodeDef
 	UPROPERTY(EditAnywhere)
 	FVector2D SpawnHeightRange = FVector2D(80.f, 5000.f);
 
+	/** Tool that speeds up harvesting (e.g. axe for trees). Carried in the inventory = active. */
+	UPROPERTY(EditAnywhere, meta = (Categories = "Item"))
+	FGameplayTag ToolItem;
+
+	/** Extra yield per hit while the harvester carries ToolItem. */
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 0))
+	int32 ToolBonusYield = 0;
+
 	UPROPERTY(EditAnywhere)
 	TArray<FHorizonMeshPart> Parts;
 };
@@ -126,6 +134,42 @@ struct FHorizonBuildableDef
 
 	UPROPERTY(EditAnywhere, meta = (ClampMin = 0, ClampMax = 60))
 	float MaxSlopeDegrees = 30.f;
+
+	/** Station: recipes players craft here by hand (instant, from their inventory + settlement storage). */
+	UPROPERTY(EditAnywhere, meta = (Categories = "Recipe"))
+	TArray<FGameplayTag> Recipes;
+
+	/** Production building: runs this recipe in cycles, from and into the settlement storage. */
+	UPROPERTY(EditAnywhere, meta = (Categories = "Recipe"))
+	FGameplayTag ProductionRecipe;
+
+	/** Gives access to the shared settlement storage (deposit / withdraw). */
+	UPROPERTY(EditAnywhere)
+	bool bSettlementStorage = false;
+
+	bool IsStation() const { return !Recipes.IsEmpty() || ProductionRecipe.IsValid() || bSettlementStorage; }
+};
+
+USTRUCT()
+struct FHorizonRecipeDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, meta = (Categories = "Recipe"))
+	FGameplayTag Id;
+
+	UPROPERTY(EditAnywhere)
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere)
+	TArray<FHorizonItemStack> Inputs;
+
+	UPROPERTY(EditAnywhere)
+	TArray<FHorizonItemStack> Outputs;
+
+	/** Cycle time for production buildings. Hand crafting at a station is instant. */
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 0.5))
+	float Seconds = 6.f;
 };
 
 /**
@@ -143,6 +187,7 @@ public:
 	const FHorizonItemDef* FindItem(const FGameplayTag& Id) const { return Items.FindByPredicate([&](const auto& D) { return D.Id == Id; }); }
 	const FHorizonResourceNodeDef* FindNode(const FGameplayTag& Id) const { return ResourceNodes.FindByPredicate([&](const auto& D) { return D.Id == Id; }); }
 	const FHorizonBuildableDef* FindBuildable(const FGameplayTag& Id) const { return Buildables.FindByPredicate([&](const auto& D) { return D.Id == Id; }); }
+	const FHorizonRecipeDef* FindRecipe(const FGameplayTag& Id) const { return Recipes.FindByPredicate([&](const auto& D) { return D.Id == Id; }); }
 
 	FText GetItemName(const FGameplayTag& Id) const;
 
@@ -168,6 +213,9 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Content")
 	TArray<FHorizonBuildableDef> Buildables;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Content")
+	TArray<FHorizonRecipeDef> Recipes;
 
 	/** Character customization content. Missing/invalid → built-in prototype defaults. */
 	UPROPERTY(Config, EditAnywhere, Category = "Content")

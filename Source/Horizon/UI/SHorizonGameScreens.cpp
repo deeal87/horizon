@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericPlatformMisc.h"
 #include "Interaction/HorizonInteractable.h"
+#include "Inventory/HorizonCrafting.h"
 #include "Inventory/HorizonInventoryComponent.h"
 #include "Player/HorizonPlayerController.h"
 #include "SaveSystem/HorizonSaveSubsystem.h"
@@ -129,7 +130,7 @@ namespace
 							TArray<FString> Parts;
 							for (const FHorizonItemStack& Cost : D->Cost)
 							{
-								Parts.Add(FString::Printf(TEXT("%s %d/%d"), *UHorizonGameData::Get().GetItemName(Cost.ItemId).ToString(), C->GetInventory()->GetCount(Cost.ItemId), Cost.Count));
+								Parts.Add(FString::Printf(TEXT("%s %d/%d"), *UHorizonGameData::Get().GetItemName(Cost.ItemId).ToString(), HorizonCrafting::CountAvailable(Cost.ItemId, C->GetInventory(), HorizonCrafting::GetSettlementStorage(C->GetWorld())), Cost.Count));
 							}
 							return FText::FromString(FString::Join(Parts, TEXT("  ·  ")));
 						})

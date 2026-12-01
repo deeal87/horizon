@@ -144,3 +144,33 @@ void UHorizonInventoryComponent::ClientItemGained_Implementation(FGameplayTag It
 {
 	OnItemGained.Broadcast(ItemId, Count);
 }
+
+int32 UHorizonInventoryComponent::GetSpaceFor(const FGameplayTag& ItemId) const
+{
+	const FHorizonItemDef* Def = UHorizonGameData::Get().FindItem(ItemId);
+	return Def ? FMath::Max(0, Def->MaxStack - GetCount(ItemId)) : 0;
+}
+
+bool UHorizonInventoryComponent::CanAdd(TConstArrayView<FHorizonItemStack> Stacks) const
+{
+	TMap<FGameplayTag, int32> Needed;
+	for (const FHorizonItemStack& S : Stacks)
+	{
+		Needed.FindOrAdd(S.ItemId) += S.Count;
+	}
+	for (const TPair<FGameplayTag, int32>& N : Needed)
+	{
+		if (GetSpaceFor(N.Key) < N.Value)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void UHorizonSharedInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	// The settlement storage belongs to everyone: replicate to all connections, not only the owner.
+	ResetReplicatedLifetimeProperty(StaticClass(), UHorizonInventoryComponent::StaticClass(), FName(TEXT("Items")), COND_None, OutLifetimeProps);
+}

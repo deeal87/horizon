@@ -1,8 +1,19 @@
 // HORIZON – Islands of Tomorrow
 #include "Core/HorizonGameState.h"
 
+#include "Inventory/HorizonInventoryComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "World/HorizonIsland.h"
+
+AHorizonGameState::AHorizonGameState()
+{
+	SettlementStorage = CreateDefaultSubobject<UHorizonSharedInventoryComponent>(TEXT("SettlementStorage"));
+}
+
+UHorizonInventoryComponent* AHorizonGameState::GetSettlementStorage() const
+{
+	return SettlementStorage;
+}
 
 void AHorizonGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {

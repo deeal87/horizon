@@ -20,4 +20,6 @@ namespace HorizonScreens
 	TSharedRef<SHorizonScreen> Pause(UHorizonUISubsystem& UI);
 	TSharedRef<SHorizonScreen> Message(UHorizonUISubsystem& UI, const FText& Title, const FText& Body, const FText& ActionLabel, TFunction<void()> Action);
 	TSharedRef<SWidget> HUD(UHorizonUISubsystem& UI);
+	/** Workbench / storage / production building screen. */
+	TSharedRef<SHorizonScreen> Station(UHorizonUISubsystem& UI, class AHorizonBuildable* Station);
 }

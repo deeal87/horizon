@@ -11,6 +11,7 @@
 #include "EnhancedInputComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Interaction/HorizonInteractable.h"
+#include "Inventory/HorizonCraftingComponent.h"
 #include "Inventory/HorizonInventoryComponent.h"
 #include "Player/HorizonPlayerController.h"
 #include "Player/HorizonPlayerState.h"
@@ -52,6 +53,7 @@ AHorizonCharacter::AHorizonCharacter(const FObjectInitializer& ObjectInitializer
 
 	Inventory = CreateDefaultSubobject<UHorizonInventoryComponent>(TEXT("Inventory"));
 	Build = CreateDefaultSubobject<UHorizonBuildComponent>(TEXT("Build"));
+	Crafting = CreateDefaultSubobject<UHorizonCraftingComponent>(TEXT("Crafting"));
 }
 
 UHorizonCharacterMovementComponent* AHorizonCharacter::GetHorizonMovement() const
@@ -188,7 +190,11 @@ void AHorizonCharacter::OnInteract()
 {
 	if (AActor* Target = FocusedActor.Get(); Target && !Build->IsBuildModeActive())
 	{
-		ServerInteract(Target);
+		IHorizonInteractable* Interactable = AsInteractable(Target);
+		if (!Interactable || !Interactable->InteractLocally(this))
+		{
+			ServerInteract(Target);
+		}
 	}
 }
 

@@ -177,6 +177,18 @@ def workbench():
     return parts
 
 
+def sawmill():
+    """Open-air saw bench: platform, trestles, log on the bed, vertical blade, small roof."""
+    parts = [part("cube", (0, 0, 10), (320, 200, 20), WOOD_DARK)]
+    parts += [part("cube", (x, y, 60), (16, 16, 100), WOOD_DARK) for x in (-140, 140) for y in (-80, 80)]
+    parts.append(part("cube", (0, 0, 105), (300, 70, 12), WOOD))
+    parts.append(part("cyl", (-40, 0, 128), (34, 34, 170), BARK, (0, 0, 90), False))
+    parts.append(part("cyl", (70, 0, 140), (90, 90, 4), ROCK_LIGHT, (0, 90, 90), False))
+    parts.append(part("cube", (0, 0, 230), (340, 220, 10), STRAW, collision=False))
+    parts += [part("cube", (x, y, 170), (12, 12, 120), WOOD_DARK, collision=False) for x in (-150, 150) for y in (-95, 95)]
+    return parts
+
+
 def campfire():
     parts = []
     for k in range(8):
@@ -199,16 +211,30 @@ def lantern():
 
 
 WOODI, STONEI, FIBERI, BERRYI = "Item.Resource.Wood", "Item.Resource.Stone", "Item.Resource.Fiber", "Item.Resource.Berries"
+PLANKI, AXEI, PICKI = "Item.Material.Planks", "Item.Tool.Axe", "Item.Tool.Pickaxe"
 
-ITEMS = [(WOODI, "Wood", "Holz", "A06A3C"), (STONEI, "Stone", "Stein", "9AA0A6"), (FIBERI, "Fiber", "Fasern", "B8C95A"), (BERRYI, "Berries", "Beeren", BERRY)]
+# id, key, name, icon color, max stack
+ITEMS = [
+    (WOODI, "Wood", "Holz", "A06A3C", 999), (STONEI, "Stone", "Stein", "9AA0A6", 999), (FIBERI, "Fiber", "Fasern", "B8C95A", 999),
+    (BERRYI, "Berries", "Beeren", BERRY, 999), (PLANKI, "Planks", "Bretter", "D9A066", 999),
+    (AXEI, "Axe", "Steinaxt", "C0703A", 1), (PICKI, "Pickaxe", "Spitzhacke", "7C8794", 1),
+]
 
-# id, key, name, yield, per hit, hits, regrow s, weight, height range, parts
+# id, key, name, yield, per hit, hits, regrow s, weight, height range, parts, (tool, bonus per hit)
 NODES = [
-    ("Node.Tree.Palm", "Palm", "Palme", WOODI, 2, 4, 300, 1.4, (100, 900), palm()),
-    ("Node.Tree.Broadleaf", "Broadleaf", "Laubbaum", WOODI, 3, 5, 420, 0.9, (350, 2600), broadleaf()),
-    ("Node.Rock", "Rock", "Felsen", STONEI, 2, 5, 480, 1.0, (80, 4000), rock()),
-    ("Node.Bush.Berry", "BerryBush", "Beerenstrauch", BERRYI, 1, 3, 200, 0.6, (120, 1600), berry_bush()),
-    ("Node.Grass.Reed", "Reed", "Schilfgras", FIBERI, 2, 2, 150, 0.9, (100, 800), reed()),
+    ("Node.Tree.Palm", "Palm", "Palme", WOODI, 2, 4, 300, 1.4, (100, 900), palm(), (AXEI, 1)),
+    ("Node.Tree.Broadleaf", "Broadleaf", "Laubbaum", WOODI, 3, 5, 420, 0.9, (350, 2600), broadleaf(), (AXEI, 2)),
+    ("Node.Rock", "Rock", "Felsen", STONEI, 2, 5, 480, 1.0, (80, 4000), rock(), (PICKI, 2)),
+    ("Node.Bush.Berry", "BerryBush", "Beerenstrauch", BERRYI, 1, 3, 200, 0.6, (120, 1600), berry_bush(), None),
+    ("Node.Grass.Reed", "Reed", "Schilfgras", FIBERI, 2, 2, 150, 0.9, (100, 800), reed(), None),
+]
+
+# id, key, name, inputs, outputs, seconds (production cycle; hand crafting is instant)
+RECIPES = [
+    ("Recipe.Planks", "PlanksSaw", "Bretter sägen", [(WOODI, 2)], [(PLANKI, 1)], 6),
+    ("Recipe.PlanksByHand", "PlanksHand", "Bretter (von Hand)", [(WOODI, 3)], [(PLANKI, 1)], 6),
+    ("Recipe.Axe", "AxeRecipe", "Steinaxt", [(PLANKI, 3), (STONEI, 3), (FIBERI, 2)], [(AXEI, 1)], 6),
+    ("Recipe.Pickaxe", "PickaxeRecipe", "Spitzhacke", [(PLANKI, 3), (STONEI, 5)], [(PICKI, 1)], 6),
 ]
 
 # id, key, name, cost, parts, half extent, grid, max slope
@@ -218,9 +244,17 @@ BUILDABLES = [
     ("Build.Hut", "Hut", "Hütte", [(WOODI, 10), (STONEI, 4), (FIBERI, 4)], hut(), (240, 240, 260), 100, 22),
     ("Build.Storage", "Storage", "Lagerkiste", [(WOODI, 6)], crate(), (62, 42, 46), 50, 30),
     ("Build.Workbench", "Workbench", "Werkbank", [(WOODI, 8), (STONEI, 3)], workbench(), (100, 50, 60), 50, 20),
+    ("Build.Sawmill", "Sawmill", "Sägewerk", [(WOODI, 14), (STONEI, 6), (FIBERI, 2)], sawmill(), (170, 110, 120), 50, 18),
     ("Build.Campfire", "Campfire", "Lagerfeuer", [(WOODI, 3), (STONEI, 3)], campfire(), (60, 60, 30), 50, 20),
     ("Build.Lantern", "Lantern", "Laterne", [(WOODI, 2), (FIBERI, 1)], lantern(), (30, 20, 115), 50, 35),
 ]
+
+# Station features per building: hand-craft recipes, production recipe, settlement storage access
+STATIONS = {
+    "Build.Storage": dict(storage=True),
+    "Build.Workbench": dict(recipes=["Recipe.PlanksByHand", "Recipe.Axe", "Recipe.Pickaxe"], storage=True),
+    "Build.Sawmill": dict(production="Recipe.Planks", storage=True),
+}
 
 STARTING_ITEMS = [(WOODI, 5), (STONEI, 2)]
 
@@ -237,15 +271,26 @@ def build_section():
         "MaxPlayers=4",
         "ResourceNodeCount=200",
     ]
-    for t, key, name, color in ITEMS:
+    for t, key, name, color, max_stack in ITEMS:
         r, g, b = linear(color)
-        lines.append(f"+Items=(Id={tag(t)},DisplayName={loc_text(key, name)},MaxStack=999,IconColor=(R={r},G={g},B={b},A=1))")
-    for t, key, name, item, per_hit, hits, regrow, weight, hr, parts in NODES:
+        lines.append(f"+Items=(Id={tag(t)},DisplayName={loc_text(key, name)},MaxStack={max_stack},IconColor=(R={r},G={g},B={b},A=1))")
+    for t, key, name, item, per_hit, hits, regrow, weight, hr, parts, tool in NODES:
+        tool_text = f",ToolItem={tag(tool[0])},ToolBonusYield={tool[1]}" if tool else ""
         lines.append(f"+ResourceNodes=(Id={tag(t)},DisplayName={loc_text(key, name)},YieldItem={tag(item)},YieldPerHit={per_hit},Hits={hits},"
-                     f"RegrowSeconds={regrow},SpawnWeight={weight},SpawnHeightRange=(X={hr[0]},Y={hr[1]}),Parts=({','.join(parts)}))")
+                     f"RegrowSeconds={regrow},SpawnWeight={weight},SpawnHeightRange=(X={hr[0]},Y={hr[1]}){tool_text},Parts=({','.join(parts)}))")
     for t, key, name, cost, parts, he, grid, slope in BUILDABLES:
+        station = STATIONS.get(t, {})
+        station_text = ""
+        if station.get("recipes"):
+            station_text += ",Recipes=(" + ",".join(tag(r) for r in station["recipes"]) + ")"
+        if station.get("production"):
+            station_text += f",ProductionRecipe={tag(station['production'])}"
+        if station.get("storage"):
+            station_text += ",bSettlementStorage=True"
         lines.append(f"+Buildables=(Id={tag(t)},DisplayName={loc_text(key, name)},Cost={stacks(cost)},Parts=({','.join(parts)}),"
-                     f"HalfExtent={vec(*he)},GridSize={grid},MaxSlopeDegrees={slope})")
+                     f"HalfExtent={vec(*he)},GridSize={grid},MaxSlopeDegrees={slope}{station_text})")
+    for t, key, name, inputs, outputs, seconds in RECIPES:
+        lines.append(f"+Recipes=(Id={tag(t)},DisplayName={loc_text(key, name)},Inputs={stacks(inputs)},Outputs={stacks(outputs)},Seconds={seconds})")
     lines += [f"+StartingItems=(ItemId={tag(i)},Count={n})" for i, n in STARTING_ITEMS]
     return "\r\n".join(lines) + "\r\n"
 
@@ -260,11 +305,11 @@ def replace_section(path, header, body):
 
 def main():
     replace_section(ROOT / "Config/DefaultGame.ini", "[/Script/Horizon.HorizonGameData]", build_section())
-    tags = [i[0] for i in ITEMS] + [n[0] for n in NODES] + [b[0] for b in BUILDABLES]
+    tags = [i[0] for i in ITEMS] + [n[0] for n in NODES] + [b[0] for b in BUILDABLES] + [r[0] for r in RECIPES]
     body = "[/Script/GameplayTags.GameplayTagsSettings]\r\nImportTagsFromConfig=True\r\nWarnOnInvalidTags=True\r\n" + \
         "".join(f'+GameplayTagList=(Tag="{t}",DevComment="")\r\n' for t in tags)
     replace_section(ROOT / "Config/DefaultGameplayTags.ini", "[/Script/GameplayTags.GameplayTagsSettings]", body)
-    print(f"{len(ITEMS)} items, {len(NODES)} nodes, {len(BUILDABLES)} buildables, {len(tags)} tags")
+    print(f"{len(ITEMS)} items, {len(NODES)} nodes, {len(BUILDABLES)} buildables, {len(RECIPES)} recipes, {len(tags)} tags")
 
 
 if __name__ == "__main__":

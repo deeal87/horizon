@@ -64,6 +64,12 @@ public:
 
 	int32 GetCount(const FGameplayTag& ItemId) const;
 	bool HasItems(TConstArrayView<FHorizonItemStack> Stacks) const;
+
+	/** How many more of ItemId fit (MaxStack - current). 0 for unknown items. */
+	int32 GetSpaceFor(const FGameplayTag& ItemId) const;
+
+	/** True if all stacks fit completely (all-or-nothing adds, e.g. crafting outputs). */
+	bool CanAdd(TConstArrayView<FHorizonItemStack> Stacks) const;
 	const TArray<FHorizonInventoryEntry>& GetEntries() const { return Items.Entries; }
 
 	/** Authority only. Returns the amount actually added (clamped by MaxStack). */
@@ -88,10 +94,24 @@ protected:
 	UFUNCTION(Client, Unreliable)
 	void ClientItemGained(FGameplayTag ItemId, int32 Count);
 
+protected:
+	UPROPERTY(Replicated)
+	FHorizonInventoryList Items;
+
 private:
 	FHorizonInventoryEntry* FindEntry(const FGameplayTag& ItemId);
 	bool HasAuthority() const;
+};
 
-	UPROPERTY(Replicated)
-	FHorizonInventoryList Items;
+/**
+ * Settlement storage shared by all players (lives on AHorizonGameState). Same rules as the personal inventory,
+ * but replicated to every client so stations can show and use it.
+ */
+UCLASS(ClassGroup = (Horizon))
+class HORIZON_API UHorizonSharedInventoryComponent : public UHorizonInventoryComponent
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 };

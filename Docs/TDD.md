@@ -129,6 +129,15 @@ Speicherpfad `Saved/SaveGames/Horizon/` (Windows: `%LOCALAPPDATA%/Horizon/Saved/
 - `UHorizonAppearanceComponent` baut den Körper modular aus Teilen und setzt Materialparameter. Prototyp (implementiert): Teile aus `UHorizonCustomizationCatalog` (`DA_CustomizationCatalog`) als Grundformen je Gelenk, Farbquelle je Teil, Statur-Skalierung, Spiegelung; Katalog wird beim ersten Zugriff synchron geladen (klein, Engine-Shapes). Skeletal-Körper (implementiert): `SK_HorizonBody` aus `Tools/Blender/generate_character.py`, Knochen exakt auf den Proxy-Gelenken; Optionsteile hängen per Bone-Attachment am Skelett (Default je Gelenk, überschreibbar per `Bone`), Statur über Morphs *Slim/Sturdy* + Schulter-/Hüftabstand im Anim-Thread. Animation ohne Anim Blueprint: `UHorizonLocomotionAnimInstance` (eigener `FAnimInstanceProxy`) blendet Idle ↔ Walk ↔ Run nach Bodengeschwindigkeit mit gemeinsamer Gangphase. Produktion: `USkeletalMeshComponent`-Slots (Leader-Pose / Skeletal Mesh Merge) mit Morph Targets für Gesicht/Statur, Teile über `UHorizonCustomizationCatalog` (Primary Data Asset, Soft-Refs, asynchron geladen). Die Datenstruktur bleibt identisch, Saves bleiben kompatibel.
 - Validierung: Server klemmt Werte (Größe 0.9–1.1, Indizes in Katalogbereich, Namenslänge).
 
+## 6a. Produktionskette (implementiert)
+
+- **Daten** (`Tools/Content/generate_game_data.py` → `DefaultGame.ini`): `Recipes` (Inputs, Outputs, Sekunden), Stationen am Gebäude (`Recipes` = Handwerk, `ProductionRecipe` = automatischer Zyklus, `bSettlementStorage` = Lagerzugang), Werkzeugbonus an Ressourcenknoten (`ToolItem`, `ToolBonusYield`).
+- **Siedlungslager**: `UHorizonSharedInventoryComponent` auf `AHorizonGameState` – gleiche Regeln wie das persönliche Inventar, aber an alle repliziert; gespeichert in `UHorizonWorldSave::SettlementStorage` (additiv, kein Schema-Bump).
+- **Ausgeben**: `HorizonCrafting::Consume` nimmt erst aus dem Inventar, Rest aus dem Lager, alles-oder-nichts. Bauen und Handwerk nutzen dieselbe Regel (Client-Vorschau = Server-Prüfung).
+- **Handwerk**: `UHorizonCraftingComponent` (Charakter) – Server-RPCs für Herstellen, Ein-/Auslagern, Produktion an/aus; Server prüft Station, Reichweite (650 cm), Material und Platz für das Ergebnis.
+- **Produktion**: `AHorizonBuildable::TickProduction` (Server-Timer 0,5 s): Inputs werden beim Zyklusstart aus dem Lager genommen, Output am Ende eingelagert; volles Lager → Output wartet (`StorageFull`). `CycleRemaining`, `bOutputPending`, `bProductionEnabled` sind SaveGame-Felder → Zyklen überleben Speichern/Laden. Clients erhalten Zustand + Endzeitpunkt (Server-Weltzeit) und berechnen den Fortschritt selbst – kein Replikationsverkehr pro Tick.
+- **UI**: Interaktion mit einer Station öffnet lokal den Stationsbildschirm (`IHorizonInteractable::InteractLocally`, kein RPC).
+
 ## 7. NPC-Skalierung (Planung)
 
 | Stufe | Bedingung | Simulation |

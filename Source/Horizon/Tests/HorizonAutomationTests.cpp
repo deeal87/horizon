@@ -6,6 +6,11 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Building/HorizonBuildComponent.h"
+#include "Building/HorizonBuildable.h"
+#include "Core/HorizonGameState.h"
+#include "Inventory/HorizonCrafting.h"
+#include "Inventory/HorizonCraftingComponent.h"
+#include "SaveSystem/HorizonWorldStateSubsystem.h"
 #include "Character/HorizonAppearanceComponent.h"
 #include "Character/HorizonCustomizationCatalog.h"
 #include "Character/HorizonLocomotionAnimInstance.h"
@@ -550,6 +555,207 @@ bool FHorizonSkeletalBodyTest::RunTest(const FString&)
 		}
 		TestTrue(FString::Printf(TEXT("%s: face points forward (max x %.1f)"), *Ctx, MaxFaceX), MaxFaceX > 12.f);
 	}
+	return true;
+}
+
+// ============================================================================ Production chain
+
+namespace HorizonTests
+{
+	UHorizonInventoryComponent* MakeInventory(UWorld* World)
+	{
+		AActor* Owner = World->SpawnActor<AActor>();
+		UHorizonInventoryComponent* Inv = NewObject<UHorizonInventoryComponent>(Owner);
+		Inv->RegisterComponent();
+		return Inv;
+	}
+
+	AHorizonGameState* MakeGameState(UWorld* World)
+	{
+		AHorizonGameState* GS = World->SpawnActor<AHorizonGameState>();
+		World->SetGameState(GS);
+		return GS;
+	}
+
+	AHorizonBuildable* SpawnBuildable(UWorld* World, const TCHAR* Id)
+	{
+		AHorizonBuildable* B = World->SpawnActorDeferred<AHorizonBuildable>(AHorizonBuildable::StaticClass(), FTransform::Identity);
+		B->InitBuildable(Tag(Id), TEXT("test"));
+		B->FinishSpawning(FTransform::Identity);
+		return B;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHorizonProductionDataTest, "Horizon.Production.Data", HorizonTests::Flags)
+bool FHorizonProductionDataTest::RunTest(const FString&)
+{
+	const UHorizonGameData& Data = UHorizonGameData::Get();
+	TestTrue(TEXT("Recipes defined"), Data.Recipes.Num() >= 4);
+	for (const FHorizonRecipeDef& R : Data.Recipes)
+	{
+		TestTrue(FString::Printf(TEXT("%s has inputs and outputs"), *R.Id.ToString()), !R.Inputs.IsEmpty() && !R.Outputs.IsEmpty());
+		for (const FHorizonItemStack& S : R.Inputs)
+		{
+			TestNotNull(*FString::Printf(TEXT("%s input %s exists"), *R.Id.ToString(), *S.ItemId.ToString()), Data.FindItem(S.ItemId));
+		}
+		for (const FHorizonItemStack& S : R.Outputs)
+		{
+			TestNotNull(*FString::Printf(TEXT("%s output %s exists"), *R.Id.ToString(), *S.ItemId.ToString()), Data.FindItem(S.ItemId));
+		}
+	}
+	for (const FHorizonBuildableDef& B : Data.Buildables)
+	{
+		for (const FGameplayTag& R : B.Recipes)
+		{
+			TestNotNull(*FString::Printf(TEXT("%s recipe %s exists"), *B.Id.ToString(), *R.ToString()), Data.FindRecipe(R));
+		}
+		if (B.ProductionRecipe.IsValid())
+		{
+			TestNotNull(*FString::Printf(TEXT("%s production recipe exists"), *B.Id.ToString()), Data.FindRecipe(B.ProductionRecipe));
+		}
+	}
+	for (const FHorizonResourceNodeDef& N : Data.ResourceNodes)
+	{
+		if (N.ToolItem.IsValid())
+		{
+			TestNotNull(*FString::Printf(TEXT("%s tool exists"), *N.Id.ToString()), Data.FindItem(N.ToolItem));
+		}
+	}
+	// The vertical-slice chain must be reachable: sawmill produces planks, workbench turns them into the axe.
+	const FHorizonBuildableDef* Sawmill = Data.FindBuildable(Tag(TEXT("Build.Sawmill")));
+	const FHorizonBuildableDef* Workbench = Data.FindBuildable(Tag(TEXT("Build.Workbench")));
+	TestTrue(TEXT("Sawmill produces planks"), Sawmill && Sawmill->ProductionRecipe == Tag(TEXT("Recipe.Planks")));
+	TestTrue(TEXT("Workbench crafts the axe"), Workbench && Workbench->Recipes.Contains(Tag(TEXT("Recipe.Axe"))));
+
+	const FHorizonResourceNodeDef* Palm = Data.FindNode(Tag(TEXT("Node.Tree.Palm")));
+	TestTrue(TEXT("Axe speeds up palms"), Palm && Palm->ToolItem == Tag(TEXT("Item.Tool.Axe")) && Palm->ToolBonusYield > 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHorizonCraftingRulesTest, "Horizon.Production.CraftingRules", HorizonTests::Flags)
+bool FHorizonCraftingRulesTest::RunTest(const FString&)
+{
+	const FGameplayTag Wood = Tag(TEXT("Item.Resource.Wood"));
+	const FGameplayTag Stone = Tag(TEXT("Item.Resource.Stone"));
+	const FGameplayTag Fiber = Tag(TEXT("Item.Resource.Fiber"));
+	const FGameplayTag Planks = Tag(TEXT("Item.Material.Planks"));
+	const FGameplayTag Axe = Tag(TEXT("Item.Tool.Axe"));
+	const FHorizonRecipeDef* AxeRecipe = UHorizonGameData::Get().FindRecipe(Tag(TEXT("Recipe.Axe")));
+	if (!TestNotNull(TEXT("Axe recipe"), AxeRecipe))
+	{
+		return false;
+	}
+
+	FScopedTestWorld TW;
+	UHorizonInventoryComponent* Personal = MakeInventory(TW.World);
+	UHorizonInventoryComponent* Storage = MakeInventory(TW.World);
+
+	// Combined affordability and personal-first consumption.
+	Personal->AddItem(Wood, 3, false);
+	Storage->AddItem(Wood, 4, false);
+	const FHorizonItemStack Cost[] = {{Wood, 5}, {Wood, 1}}; // duplicates are merged: 6
+	TestEqual(TEXT("Available"), HorizonCrafting::CountAvailable(Wood, Personal, Storage), 7);
+	TestTrue(TEXT("Affordable combined"), HorizonCrafting::CanAfford(Cost, Personal, Storage));
+	TestFalse(TEXT("Not affordable alone"), HorizonCrafting::CanAfford(Cost, Personal, nullptr));
+	TestTrue(TEXT("Consume"), HorizonCrafting::Consume(Cost, Personal, Storage));
+	TestEqual(TEXT("Personal used first"), Personal->GetCount(Wood), 0);
+	TestEqual(TEXT("Remainder from storage"), Storage->GetCount(Wood), 1);
+	const FHorizonItemStack TooMuch[] = {{Wood, 2}};
+	TestFalse(TEXT("Consume refuses"), HorizonCrafting::Consume(TooMuch, Personal, Storage));
+	TestEqual(TEXT("Nothing taken on refusal"), Storage->GetCount(Wood), 1);
+
+	// Crafting a tool: inputs from both inventories, output into the pouch; tools stack to 1.
+	FText Reason;
+	TestFalse(TEXT("Axe not craftable without planks"), UHorizonCraftingComponent::CanCraft(*AxeRecipe, Personal, Storage, Reason));
+	Personal->AddItem(Planks, 2, false);
+	Storage->AddItem(Planks, 4, false);
+	Storage->AddItem(Stone, 6, false);
+	Personal->AddItem(Fiber, 4, false);
+	TestTrue(TEXT("Axe craftable"), UHorizonCraftingComponent::CanCraft(*AxeRecipe, Personal, Storage, Reason));
+	TestTrue(TEXT("Craft axe"), UHorizonCraftingComponent::ExecuteCraft(*AxeRecipe, *Personal, Storage, Reason));
+	TestEqual(TEXT("Axe in pouch"), Personal->GetCount(Axe), 1);
+	TestEqual(TEXT("Planks left: 6 - 3"), Personal->GetCount(Planks) + Storage->GetCount(Planks), 3);
+	TestEqual(TEXT("Own planks used first"), Personal->GetCount(Planks), 0);
+	TestFalse(TEXT("Second axe does not fit"), UHorizonCraftingComponent::ExecuteCraft(*AxeRecipe, *Personal, Storage, Reason));
+	TestEqual(TEXT("Second craft took nothing"), Personal->GetCount(Planks) + Storage->GetCount(Planks), 3);
+
+	// Transfers.
+	Personal->AddItem(Wood, 12, false);
+	TestEqual(TEXT("Deposit 5 wood"), UHorizonCraftingComponent::ExecuteTransfer(*Personal, *Storage, Wood, 5), 5);
+	TestTrue(TEXT("Deposit all moves something"), UHorizonCraftingComponent::ExecuteTransfer(*Personal, *Storage, FGameplayTag(), 0) > 0);
+	TestEqual(TEXT("Pouch empty after deposit-all"), Personal->GetEntries().Num(), 0);
+	TestEqual(TEXT("Withdraw capped by stock"), UHorizonCraftingComponent::ExecuteTransfer(*Storage, *Personal, Axe, 10), 1);
+	TestEqual(TEXT("Nothing left to withdraw"), UHorizonCraftingComponent::ExecuteTransfer(*Storage, *Personal, Axe, 10), 0);
+	Storage->AddItem(Axe, 1, false);
+	TestEqual(TEXT("Withdraw capped by space"), UHorizonCraftingComponent::ExecuteTransfer(*Storage, *Personal, Axe, 10), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHorizonSawmillTest, "Horizon.Production.SawmillCycle", HorizonTests::Flags)
+bool FHorizonSawmillTest::RunTest(const FString&)
+{
+	const FGameplayTag Wood = Tag(TEXT("Item.Resource.Wood"));
+	const FGameplayTag Planks = Tag(TEXT("Item.Material.Planks"));
+	FScopedTestWorld TW;
+	AHorizonGameState* GS = MakeGameState(TW.World);
+	UHorizonInventoryComponent* Storage = GS->GetSettlementStorage();
+	TestTrue(TEXT("Settlement storage found"), HorizonCrafting::GetSettlementStorage(TW.World) == Storage);
+
+	AHorizonBuildable* Mill = SpawnBuildable(TW.World, TEXT("Build.Sawmill"));
+	const FHorizonRecipeDef* Recipe = Mill->GetProductionRecipe();
+	if (!TestNotNull(TEXT("Sawmill recipe"), Recipe))
+	{
+		return false;
+	}
+	const float Cycle = Recipe->Seconds;
+	using EState = EHorizonProductionState;
+
+	Mill->TickProduction(0.f);
+	TestTrue(TEXT("Waits without wood"), Mill->GetProductionState() == EState::WaitingForInput);
+
+	Storage->AddItem(Wood, 5, false);
+	Mill->TickProduction(0.f);
+	TestTrue(TEXT("Starts"), Mill->GetProductionState() == EState::Working);
+	TestEqual(TEXT("Inputs taken at cycle start"), Storage->GetCount(Wood), 3);
+	Mill->TickProduction(Cycle * 0.5f);
+	TestEqual(TEXT("No output mid-cycle"), Storage->GetCount(Planks), 0);
+	Mill->TickProduction(Cycle * 0.5f + 0.01f);
+	TestEqual(TEXT("Output after cycle"), Storage->GetCount(Planks), 1);
+	TestEqual(TEXT("Next cycle started"), Storage->GetCount(Wood), 1);
+	Mill->TickProduction(Cycle + 0.01f);
+	TestEqual(TEXT("Second output"), Storage->GetCount(Planks), 2);
+	TestTrue(TEXT("Waits again"), Mill->GetProductionState() == EState::WaitingForInput);
+
+	// Pause keeps resources; resume continues.
+	Storage->AddItem(Wood, 1, false); // 2 wood
+	Mill->SetProductionEnabled(false);
+	TestTrue(TEXT("Paused"), Mill->GetProductionState() == EState::Paused);
+	Mill->TickProduction(Cycle * 3.f);
+	TestEqual(TEXT("No consumption while paused"), Storage->GetCount(Wood), 2);
+	Mill->SetProductionEnabled(true);
+	TestTrue(TEXT("Resumes"), Mill->GetProductionState() == EState::Working);
+
+	// Save mid-cycle, restore into a fresh building, finish there.
+	Mill->TickProduction(Cycle * 0.5f);
+	const TArray<uint8> Saved = UHorizonWorldStateSubsystem::SerializeSaveGameProperties(Mill);
+	Mill->Destroy();
+	AHorizonBuildable* Restored = SpawnBuildable(TW.World, TEXT("Build.Sawmill"));
+	UHorizonWorldStateSubsystem::DeserializeSaveGameProperties(Restored, Saved);
+	Restored->TickProduction(Cycle * 0.5f + 0.01f);
+	TestEqual(TEXT("Restored cycle finishes without new input"), Storage->GetCount(Planks), 3);
+	TestEqual(TEXT("Wood not taken twice"), Storage->GetCount(Wood), 0);
+
+	// Full storage: output waits, then flushes once there is room.
+	Storage->AddItem(Planks, Storage->GetSpaceFor(Planks), false);
+	Storage->AddItem(Wood, 2, false);
+	Restored->TickProduction(0.f);
+	Restored->TickProduction(Cycle + 0.01f);
+	TestTrue(TEXT("Blocked by full storage"), Restored->GetProductionState() == EState::StorageFull);
+	const FHorizonItemStack One[] = {{Planks, 1}};
+	Storage->RemoveItems(One);
+	Restored->TickProduction(0.f);
+	TestEqual(TEXT("Pending output delivered"), Storage->GetSpaceFor(Planks), 0);
+	TestTrue(TEXT("Back to waiting"), Restored->GetProductionState() == EState::WaitingForInput);
 	return true;
 }
 

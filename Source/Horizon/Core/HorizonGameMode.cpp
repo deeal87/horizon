@@ -64,7 +64,9 @@ void AHorizonGameMode::InitGameState()
 	{
 		return;
 	}
-	GetGameState<AHorizonGameState>()->SetWorld(WorldSave->Seed, WorldSave->WorldName);
+	AHorizonGameState* GS = GetGameState<AHorizonGameState>();
+	GS->SetWorld(WorldSave->Seed, WorldSave->WorldName);
+	GS->GetSettlementStorage()->FromStacks(WorldSave->SettlementStorage);
 	SpawnResourceNodes(WorldSave->Seed);
 	GetWorld()->GetSubsystem<UHorizonWorldStateSubsystem>()->Restore(*WorldSave);
 }
@@ -295,6 +297,10 @@ void AHorizonGameMode::SaveWorld(EHorizonSaveReason Reason, bool bBlocking)
 	if (UHorizonWorldStateSubsystem* State = GetWorld()->GetSubsystem<UHorizonWorldStateSubsystem>())
 	{
 		State->Capture(*WorldSave);
+	}
+	if (const AHorizonGameState* GS = GetGameState<AHorizonGameState>())
+	{
+		WorldSave->SettlementStorage = GS->GetSettlementStorage()->ToStacks();
 	}
 	CaptureAllPlayers();
 

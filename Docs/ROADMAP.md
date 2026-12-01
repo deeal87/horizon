@@ -47,9 +47,9 @@ Ziel: 45 Minuten Spielzeit, eine vollständige Kette Holz → Bretter → Werkst
 | P1 | Wasser: Wellen-Normals, Uferschaum-Animation, Unterwasser-Postprocess | 2 | M |
 | P2 | Alien-Biom-Kit (Ref. Planeten) und Block-Tech-Kit für Stationen (Ref. Raumfahrt) | 5 | XL |
 | P0 | ✅ `UHorizonCustomizationCatalog` (Primary Data Asset) statt Primitive-Proxy (2026-11-30; Teile noch Grundformen bis Skeletal-Mesh-Charakter) | 1 | M |
-| P1 | Crafting-Komponente + Rezepte (datengetrieben) | 2 | M |
-| P1 | Produktionsgebäude mit Zyklus (Sägewerk: Holz → Bretter) | 2 | M |
-| P1 | Gemeinsames Siedlungslager (GameState-Inventar) | 2 | S |
+| P1 | ✅ Crafting-Komponente + Rezepte (datengetrieben) (2026-12-01) | 2 | M |
+| P1 | ✅ Produktionsgebäude mit Zyklus (Sägewerk: Holz → Bretter) (2026-12-01) | 2 | M |
+| P1 | ✅ Gemeinsames Siedlungslager (GameState-Inventar) (2026-12-01) | 2 | S |
 | P1 | Erster Bewohner (StateTree: wohnen, arbeiten, essen) | 2 | L |
 | P1 | Tag/Nacht-Zyklus (Sonnenrotation, gespeichert) | 2 | S |
 | P1 | Klettern, Tauchen, Gleiten | 2 | L |

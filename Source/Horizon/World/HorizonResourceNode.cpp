@@ -72,7 +72,9 @@ void AHorizonResourceNode::Interact(APawn* InstigatorPawn)
 	{
 		return;
 	}
-	if (Inventory->AddItem(Def->YieldItem, Def->YieldPerHit) <= 0)
+	// Carrying the matching tool (e.g. axe for trees) adds bonus yield.
+	const int32 Yield = Def->YieldPerHit + (Def->ToolItem.IsValid() && Inventory->GetCount(Def->ToolItem) > 0 ? Def->ToolBonusYield : 0);
+	if (Inventory->AddItem(Def->YieldItem, Yield) <= 0)
 	{
 		return; // Inventory full: node keeps its resources.
 	}

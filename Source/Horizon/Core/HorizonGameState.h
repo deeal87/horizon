@@ -5,6 +5,8 @@
 #include "HorizonGameState.generated.h"
 
 class AHorizonIsland;
+class UHorizonInventoryComponent;
+class UHorizonSharedInventoryComponent;
 
 USTRUCT()
 struct FHorizonReplicatedWorld
@@ -34,6 +36,11 @@ public:
 
 	FOnHorizonWorldReady OnWorldReady;
 
+	/** Shared settlement storage (replicated to all, saved with the world). */
+	UHorizonInventoryComponent* GetSettlementStorage() const;
+
+	AHorizonGameState();
+
 protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
@@ -48,4 +55,7 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<AHorizonIsland> Island;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UHorizonSharedInventoryComponent> SettlementStorage;
 };

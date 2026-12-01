@@ -66,6 +66,9 @@ public:
 	UPROPERTY() TArray<FHorizonActorRecord> ActorStates;
 	UPROPERTY() TArray<FGuid> DestroyedActors;
 	UPROPERTY() TMap<FString, FHorizonPlayerRecord> Players;
+
+	/** Shared settlement storage (additive field, schema 1 saves load it empty). */
+	UPROPERTY() TArray<FHorizonItemStack> SettlementStorage;
 };
 
 UCLASS()

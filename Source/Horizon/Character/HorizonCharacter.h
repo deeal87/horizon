@@ -9,6 +9,7 @@ class USpringArmComponent;
 class UHorizonAppearanceComponent;
 class UHorizonInventoryComponent;
 class UHorizonBuildComponent;
+class UHorizonCraftingComponent;
 class UHorizonCharacterMovementComponent;
 struct FInputActionValue;
 struct FHorizonAppearance;
@@ -24,6 +25,7 @@ public:
 
 	UHorizonInventoryComponent* GetInventory() const { return Inventory; }
 	UHorizonBuildComponent* GetBuild() const { return Build; }
+	UHorizonCraftingComponent* GetCrafting() const { return Crafting; }
 	UHorizonCharacterMovementComponent* GetHorizonMovement() const;
 	UCameraComponent* GetCamera() const { return Camera; }
 
@@ -71,6 +73,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UHorizonBuildComponent> Build;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UHorizonCraftingComponent> Crafting;
 
 	TWeakObjectPtr<AActor> FocusedActor;
 	FTimerHandle FocusTimer;

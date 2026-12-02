@@ -128,6 +128,7 @@ Speicherpfad `Saved/SaveGames/Horizon/` (Windows: `%LOCALAPPDATA%/Horizon/Saved/
 - Keine Kopplung: Gender beeinflusst weder Körper, Stimme, Kleidung noch Gameplay.
 - `UHorizonAppearanceComponent` baut den Körper modular aus Teilen und setzt Materialparameter. Prototyp: stilisierter Primitive-Proxy. Produktion: `USkeletalMeshComponent`-Slots (Leader-Pose / Skeletal Mesh Merge) mit Morph Targets für Gesicht/Statur, Teile über `UHorizonCustomizationCatalog` (Primary Data Asset, Soft-Refs, asynchron geladen). Die Datenstruktur bleibt identisch, Saves bleiben kompatibel.
 - Validierung: Server klemmt Werte (Größe 0.9–1.1, Indizes in Katalogbereich, Namenslänge).
+- Umsetzung (Stand): `Tools/Blender/build_character.py` erzeugt pro Option ein Skinned Mesh auf einem gemeinsamen Skelett (UE5-Mannequin-Namen) plus Animationsset. `UHorizonAppearanceComponent` baut Leader (Body + `UHorizonAnimInstance`) und Follower-Teile (Leader Pose), färbt Slots aus der Appearance und setzt den Morph `Build`. `UHorizonAnimInstance` mischt Clips per Proxy-`Evaluate` (Tempo-Blend mit synchroner Phase, Sprung/Fall/Landung, Schwimmen, replizierte One-Shot-Aktionen via `AHorizonCharacter::MulticastPlayAction`).
 
 ## 7. NPC-Skalierung (Planung)
 

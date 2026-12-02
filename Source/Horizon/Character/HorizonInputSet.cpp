@@ -104,5 +104,8 @@ UHorizonInputSet* UHorizonInputSet::CreateDefault(UObject* Outer)
 	S->Pause = MakeAction(S, TEXT("IA_Pause"), EInputActionValueType::Boolean);
 	MapButton(S->Pause, {EKeys::Escape, EKeys::Gamepad_Special_Right});
 
+	S->Emote = MakeAction(S, TEXT("IA_Emote"), EInputActionValueType::Boolean);
+	MapButton(S->Emote, {EKeys::V, EKeys::Gamepad_RightThumbstick});
+
 	return S;
 }

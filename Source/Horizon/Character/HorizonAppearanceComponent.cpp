@@ -1,7 +1,11 @@
 // HORIZON – Islands of Tomorrow
 #include "Character/HorizonAppearanceComponent.h"
 
+#include "Character/HorizonAnimInstance.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/HorizonCharacterSettings.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/Actor.h"
 #include "World/HorizonVisuals.h"
 
@@ -203,12 +207,110 @@ void UHorizonAppearanceComponent::ApplyAppearance(const FHorizonAppearance& InAp
 	Rebuild();
 }
 
+void UHorizonAppearanceComponent::ClearSkeletal()
+{
+	for (USkeletalMeshComponent* Follower : Followers)
+	{
+		if (Follower)
+		{
+			Follower->DestroyComponent();
+		}
+	}
+	Followers.Reset();
+	if (Leader)
+	{
+		Leader->DestroyComponent();
+		Leader = nullptr;
+	}
+}
+
+bool UHorizonAppearanceComponent::BuildSkeletal()
+{
+	const UHorizonCharacterSettings& Settings = UHorizonCharacterSettings::Get();
+	USkeletalMesh* BodyMesh = Settings.Body.LoadSynchronous();
+	if (!BodyMesh)
+	{
+		return false;
+	}
+
+	// Colours per material slot of the Blender parts (see Tools/Blender/horizon_assets/character_parts.py).
+	const FLinearColor Skin = Appearance.GetColor(EColor::Skin);
+	const FLinearColor Accent = Appearance.GetColor(EColor::Accent);
+	auto C = [](const TCHAR* Slot, const FLinearColor& Color)
+	{
+		FHorizonSlotColor Entry;
+		Entry.Slot = Slot;
+		Entry.Color = Color;
+		return Entry;
+	};
+	const TArray<FHorizonSlotColor> Colors = {
+		C(TEXT("Skin"), Skin), C(TEXT("Hair"), Appearance.GetColor(EColor::Hair)), C(TEXT("Iris"), Appearance.GetColor(EColor::Eyes)),
+		C(TEXT("Outfit"), Appearance.GetColor(EColor::Outfit)), C(TEXT("Accent"), Accent),
+		C(TEXT("EyeWhite"), FLinearColor(0.9f, 0.9f, 0.88f)), C(TEXT("Pupil"), FLinearColor(0.01f, 0.01f, 0.012f)),
+		C(TEXT("Lip"), Skin * FLinearColor(0.72f, 0.42f, 0.4f)), C(TEXT("Shoes"), Accent * FLinearColor(0.6f, 0.6f, 0.6f)),
+		C(TEXT("Sole"), FLinearColor(0.85f, 0.82f, 0.76f)), C(TEXT("Detail"), FLinearColor(0.05f, 0.045f, 0.04f)),
+		C(TEXT("Gold"), FLinearColor(0.9f, 0.6f, 0.15f)),
+	};
+	auto Make = [&](USkeletalMesh* Mesh, USceneComponent* Parent)
+	{
+		USkeletalMeshComponent* Comp = NewObject<USkeletalMeshComponent>(GetOwner());
+		Comp->SetupAttachment(Parent);
+		Comp->SetSkeletalMeshAsset(Mesh);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->SetGenerateOverlapEvents(false);
+		Comp->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		HorizonVisuals::ApplyColors(Comp, Skin, Colors);
+		return Comp;
+	};
+
+	Leader = Make(BodyMesh, this);
+	Leader->SetRelativeLocationAndRotation(FVector(0.f, 0.f, Settings.MeshZ), FRotator(0.f, Settings.MeshYaw, 0.f));
+	Leader->SetAnimInstanceClass(UHorizonAnimInstance::StaticClass());
+	Leader->RegisterComponent();
+	Leader->SetMorphTarget(TEXT("Build"), Appearance.BodyBuild);
+
+	struct FFamilySlot
+	{
+		const TCHAR* Family;
+		EHorizonAppearanceSlot Slot;
+	};
+	static const FFamilySlot FamilySlots[] = {
+		{TEXT("Head"), ESlot::FaceShape}, {TEXT("Eyes"), ESlot::Eyes}, {TEXT("Nose"), ESlot::Nose}, {TEXT("Mouth"), ESlot::Mouth},
+		{TEXT("Hair"), ESlot::HairStyle}, {TEXT("Outfit"), ESlot::Outfit}, {TEXT("Shoes"), ESlot::Shoes}, {TEXT("Accessory"), ESlot::Accessory},
+	};
+	for (const FFamilySlot& Family : FamilySlots)
+	{
+		const FHorizonPartFamily* Options = Settings.FindFamily(Family.Family);
+		const int32 Option = Appearance.GetOption(Family.Slot);
+		USkeletalMesh* Mesh = Options && Options->Meshes.IsValidIndex(Option) ? Options->Meshes[Option].LoadSynchronous() : nullptr;
+		if (!Mesh)
+		{
+			continue; // e.g. accessory "none"
+		}
+		USkeletalMeshComponent* Follower = Make(Mesh, Leader);
+		Follower->SetLeaderPoseComponent(Leader);
+		Follower->RegisterComponent();
+		Follower->SetMorphTarget(TEXT("Build"), Appearance.BodyBuild);
+		Followers.Add(Follower);
+	}
+	return true;
+}
+
+void UHorizonAppearanceComponent::PlayAction(FName Action)
+{
+	if (UHorizonAnimInstance* Anim = Leader ? Cast<UHorizonAnimInstance>(Leader->GetAnimInstance()) : nullptr)
+	{
+		Anim->PlayAction(Action);
+	}
+}
+
 void UHorizonAppearanceComponent::Rebuild()
 {
 	if (!GetOwner())
 	{
 		return;
 	}
+	ClearSkeletal();
 	HorizonVisuals::DestroyParts(Parts);
 	for (USceneComponent* J : Joints)
 	{
@@ -219,10 +321,18 @@ void UHorizonAppearanceComponent::Rebuild()
 	}
 	Joints.Init(nullptr, int32(EJoint::Count));
 
-	const float W = FMath::Lerp(0.85f, 1.2f, Appearance.BodyBuild);
 	// Height scales the figure from the soles so feet stay on the ground.
 	SetRelativeScale3D(FVector(Appearance.Height));
 	SetRelativeLocation(FVector(0, 0, FootOffset * (Appearance.Height - 1.f)));
+
+	const bool bSkeletal = BuildSkeletal();
+	SetComponentTickEnabled(!bSkeletal); // the proxy animates its joints in TickComponent
+	if (bSkeletal)
+	{
+		return;
+	}
+
+	const float W = FMath::Lerp(0.85f, 1.2f, Appearance.BodyBuild);
 
 	auto Build = [&](EJoint Joint, const FVector& Location, auto&& Fill)
 	{
@@ -244,7 +354,7 @@ void UHorizonAppearanceComponent::Rebuild()
 void UHorizonAppearanceComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	if (Joints.Num() != int32(EJoint::Count) || !GetOwner() || !GetOwner()->WasRecentlyRendered(0.25f))
+	if (Joints.Num() != int32(EJoint::Count) || !Joints[0] || !GetOwner() || !GetOwner()->WasRecentlyRendered(0.25f))
 	{
 		return;
 	}

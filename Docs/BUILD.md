@@ -27,6 +27,17 @@ blender --background --python Tools/Blender/render_lookdev.py -- --out lookdev.p
 4. Starten: Ressourcen, Gebäude und Bodenbewuchs nutzen automatisch die neuen Meshes. Fehlen sie, laufen die Platzhalter aus Grundformen weiter.
 5. Nach Änderungen an Material-Slots: `python3 Tools/Content/generate_game_data.py` (liest `Art/Export/manifest.json`).
 
+## Spielercharakter aus Blender
+Modularer Stilcharakter (Körper mit Statur-Morph, 4 Kopfformen, je 4 Augen/Nasen/Münder, 8 Frisuren, 4 Outfits, 3 Schuhe, 5 Accessoires) und 11 Animationen (Idle, Gehen, Rennen, Sprinten, Springen, Fallen, Landen, Schwimmen, Holzhacken, Hämmern, Winken). Skelett mit UE5-Mannequin-Knochennamen.
+1. Nur bei Änderungen neu erzeugen (Exporte liegen in `Art/Export/Character/`):
+```bash
+blender --background --python Tools/Blender/build_character.py -- --preview Art/Preview
+```
+2. In Unreal: `Tools/Unreal/import_horizon_character.py` ausführen → `/Game/Horizon/Characters`.
+3. Spielen: Charakter-Editor und Spielfigur nutzen automatisch die neuen Teile, die Animationslogik (`UHorizonAnimInstance`, ohne Animation Blueprint) mischt nach Tempo, Sprung/Fall/Landung, Schwimmen und Aktionen. Winken: **V**.
+4. Steht die Figur verdreht oder zu hoch/tief: *Project Settings → Horizon Character → MeshYaw / MeshZ*.
+5. AAA-Bewegungen später: Epics kostenloses *Game Animation Sample* per IK-Retargeter auf `SKM_Body_Skeleton` übertragen (gleiche Knochennamen) und die Clips in *Horizon Character* eintragen.
+
 ## Look & Materialien (einmalig)
 1. Editor öffnen → *Tools → Execute Python Script* → `Tools/Unreal/create_horizon_materials.py`.
 2. Erzeugt `/Game/Horizon/Materials/M_HorizonStylized` und `M_HorizonWater`. Das Spiel nutzt sie automatisch: matte Stylized-Oberflächen und transparentes Tiefenwasser mit Schaum. Ohne die Assets laufen engine-eigene Fallbacks (Farbbänder).

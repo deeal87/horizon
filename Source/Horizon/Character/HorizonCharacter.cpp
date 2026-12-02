@@ -138,6 +138,7 @@ void AHorizonCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCo
 	Input->BindAction(S->Sprint, ETriggerEvent::Started, this, &AHorizonCharacter::OnSprintStarted);
 	Input->BindAction(S->Sprint, ETriggerEvent::Completed, this, &AHorizonCharacter::OnSprintCompleted);
 	Input->BindAction(S->Interact, ETriggerEvent::Started, this, &AHorizonCharacter::OnInteract);
+	Input->BindAction(S->Emote, ETriggerEvent::Started, this, &AHorizonCharacter::OnEmote);
 	Build->BindInput(*Input, *S);
 }
 
@@ -209,4 +210,25 @@ void AHorizonCharacter::ServerInteract_Implementation(AActor* Target)
 	}
 	LastServerInteractTime = Now;
 	Interactable->Interact(this);
+	MulticastPlayAction(TEXT("Harvest"));
+}
+
+void AHorizonCharacter::MulticastPlayAction_Implementation(FName Action)
+{
+	Appearance->PlayAction(Action);
+}
+
+void AHorizonCharacter::OnEmote()
+{
+	ServerEmote();
+}
+
+void AHorizonCharacter::ServerEmote_Implementation()
+{
+	const float Now = GetWorld()->GetTimeSeconds();
+	if (Now - LastEmoteTime > 1.5f)
+	{
+		LastEmoteTime = Now;
+		MulticastPlayAction(TEXT("Wave"));
+	}
 }

@@ -267,7 +267,7 @@ class AssetBuilder:
 _material_cache: dict[str, bpy.types.Material] = {}
 
 
-def preview_material(slot: str, rgb) -> bpy.types.Material:
+def preview_material(slot: str, rgb, vertex_colors=True) -> bpy.types.Material:
     """Blender-side material: slot colour × vertex colour (matches the in-game M_HorizonStylized)."""
     if slot in _material_cache and _material_cache[slot].name in bpy.data.materials:
         return _material_cache[slot]
@@ -276,6 +276,11 @@ def preview_material(slot: str, rgb) -> bpy.types.Material:
         mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    if not vertex_colors:
+        bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.75
+        _material_cache[slot] = mat
+        return mat
     attr = nodes.new("ShaderNodeVertexColor")
     attr.layer_name = "Col"
     mix = nodes.new("ShaderNodeMix")

@@ -33,6 +33,10 @@ public:
 	void ApplyAppearance(const FHorizonAppearance& Appearance);
 	void RefreshAppearanceFromPlayerState();
 
+	/** Server: plays a body action (Harvest, Hammer, Wave…) on every machine. */
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastPlayAction(FName Action);
+
 	/** Smoothly blends camera distance/offset (build mode uses a higher overview). */
 	void SetCameraMode(bool bOverview);
 
@@ -51,6 +55,10 @@ private:
 	void OnSprintStarted();
 	void OnSprintCompleted();
 	void OnInteract();
+	void OnEmote();
+
+	UFUNCTION(Server, Reliable)
+	void ServerEmote();
 	void UpdateFocus();
 	void HandleWorldReady();
 
@@ -75,6 +83,7 @@ private:
 	TWeakObjectPtr<AActor> FocusedActor;
 	FTimerHandle FocusTimer;
 	float LastServerInteractTime = -1.f;
+	float LastEmoteTime = -10.f;
 
 	float TargetArmLength = 380.f;
 	FVector TargetSocketOffset = FVector(0.f, 55.f, 55.f);

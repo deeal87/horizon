@@ -36,4 +36,5 @@ public:
 	UPROPERTY() TObjectPtr<UInputAction> BuildDemolish;
 	UPROPERTY() TObjectPtr<UInputAction> BuildRelocate;
 	UPROPERTY() TObjectPtr<UInputAction> Pause;
+	UPROPERTY() TObjectPtr<UInputAction> Emote;
 };

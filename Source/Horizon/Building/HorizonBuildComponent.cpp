@@ -319,6 +319,7 @@ void UHorizonBuildComponent::ServerPlace_Implementation(FGameplayTag BuildableId
 		nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	Building->InitBuildable(BuildableId, PS ? PS->GetPersistentPlayerId() : FString());
 	Building->FinishSpawning(Transform);
+	Character->MulticastPlayAction(TEXT("Hammer"));
 	ClientBuildFeedback(FText::Format(LOCTEXT("Placed", "{0} gebaut"), Def->DisplayName), true);
 }
 
@@ -339,6 +340,7 @@ void UHorizonBuildComponent::ServerRelocate_Implementation(AHorizonBuildable* Ta
 		return;
 	}
 	Target->Relocate(Transform);
+	Character->MulticastPlayAction(TEXT("Hammer"));
 	ClientBuildFeedback(FText::Format(LOCTEXT("Moved", "{0} versetzt"), Def->DisplayName), true);
 }
 

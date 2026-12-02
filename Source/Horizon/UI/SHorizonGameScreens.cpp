@@ -224,6 +224,7 @@ namespace
 				.Visibility_Lambda([Ctx] { return Ctx.IsBuilding() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
 				+ SHorizontalBox::Slot().AutoWidth()[KeyHint(LOCTEXT("KBuild", "B"), LOCTEXT("Build", "Bauen"))]
 				+ SHorizontalBox::Slot().AutoWidth()[KeyHint(LOCTEXT("KShift", "Shift"), LOCTEXT("Sprint", "Sprinten"))]
+				+ SHorizontalBox::Slot().AutoWidth()[KeyHint(LOCTEXT("KV", "V"), LOCTEXT("Wave", "Winken"))]
 				+ SHorizontalBox::Slot().AutoWidth()[KeyHint(LOCTEXT("KEsc", "Esc"), LOCTEXT("Menu", "Menü"))]
 			];
 	}

@@ -6,13 +6,14 @@
 #include "HorizonAppearanceComponent.generated.h"
 
 class UStaticMeshComponent;
+class USkeletalMeshComponent;
 
 /**
  * Builds the visible character from FHorizonAppearance. Used identically by player pawns,
  * the character-creator stage and (later) NPC residents.
  *
- * Prototype implementation: stylized primitive proxy with procedural limb swing.
- * Production: skeletal mesh slots driven by the same data (see TDD §6).
+ * Preferred: modular skeletal parts on one skeleton (Horizon Character settings, Tools/Blender/build_character.py),
+ * animated by UHorizonAnimInstance. Fallback when the assets are not imported: stylized primitive proxy.
  */
 UCLASS(ClassGroup = (Horizon), meta = (BlueprintSpawnableComponent))
 class HORIZON_API UHorizonAppearanceComponent : public USceneComponent
@@ -25,6 +26,11 @@ public:
 	void ApplyAppearance(const FHorizonAppearance& InAppearance);
 	const FHorizonAppearance& GetAppearance() const { return Appearance; }
 
+	/** One-shot body action (Harvest, Hammer, Wave…). No-op for the primitive proxy. */
+	void PlayAction(FName Action);
+
+	bool IsSkeletal() const { return Leader != nullptr; }
+
 	/** Distance from component origin to the soles at Height = 1 (matches the default capsule). */
 	static constexpr float FootOffset = 88.f;
 
@@ -36,6 +42,8 @@ private:
 
 	USceneComponent* MakeJoint(EJoint Joint, const FVector& Location);
 	void Rebuild();
+	bool BuildSkeletal();
+	void ClearSkeletal();
 
 	FHorizonAppearance Appearance;
 
@@ -44,6 +52,12 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Parts;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> Leader;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USkeletalMeshComponent>> Followers;
 
 	float GaitPhase = 0.f;
 };

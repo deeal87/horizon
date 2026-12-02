@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "Tools" / "Blender"))
 from horizon_assets.palette import SLOT_COLORS  # noqa: E402  (pure Python, no Blender needed)
 
 MESH_DIR = "/Game/Horizon/Meshes"
+CHARACTER_DIR = "/Game/Horizon/Characters"
 MATERIAL_DIR = "/Game/Horizon/Materials"
 MESH = {k: f"/Engine/BasicShapes/{v}.{v}" for k, v in {"cube": "Cube", "sphere": "Sphere", "cyl": "Cylinder", "cone": "Cone"}.items()}
 
@@ -319,6 +320,27 @@ def visual_section():
     return "\r\n".join(lines) + "\r\n"
 
 
+def character_section():
+    """Player character parts and animations (Tools/Blender/build_character.py manifest)."""
+    manifest = json.loads((ROOT / "Art" / "Export" / "Character" / "manifest.json").read_text(encoding="utf-8"))
+    ref = lambda name, sub="": f'"{CHARACTER_DIR}{sub}/{name}.{name}"'  # noqa: E731
+    lines = ["[/Script/Horizon.HorizonCharacterSettings]", f"Body={CHARACTER_DIR}/SKM_Body.SKM_Body"]
+    for family, parts in manifest["parts"].items():
+        if family == "Body":
+            continue
+        meshes = ",".join(ref(p["name"]) if p else '""' for p in parts)
+        lines.append(f'+Families=(Name="{family}",Meshes=({meshes}))')
+    clips = {a["name"]: a for a in manifest["animations"]}
+    for field, clip in (("Idle", "A_Idle"), ("Walk", "A_Walk"), ("Run", "A_Run"), ("Sprint", "A_Sprint"), ("Jump", "A_Jump"),
+                        ("Fall", "A_Fall"), ("Land", "A_Land"), ("Swim", "A_Swim")):
+        if clip in clips:
+            lines.append(f"{field}={CHARACTER_DIR}/Anims/{clip}.{clip}")
+    for action, clip in (("Harvest", "A_Harvest"), ("Hammer", "A_Hammer"), ("Wave", "A_Wave")):
+        if clip in clips:
+            lines.append(f'+Actions=(Name="{action}",Clip={ref(clip, "/Anims")})')
+    return "\r\n".join(lines) + "\r\n"
+
+
 def replace_section(path, header, body):
     with path.open(encoding="utf-8-sig", newline="") as f:  # keep CRLF as-is
         text = f.read()
@@ -330,6 +352,7 @@ def replace_section(path, header, body):
 def main():
     replace_section(ROOT / "Config/DefaultGame.ini", "[/Script/Horizon.HorizonGameData]", build_section())
     replace_section(ROOT / "Config/DefaultGame.ini", "[/Script/Horizon.HorizonVisualSettings]", visual_section())
+    replace_section(ROOT / "Config/DefaultGame.ini", "[/Script/Horizon.HorizonCharacterSettings]", character_section())
     tags = [i[0] for i in ITEMS] + [n[0] for n in NODES] + [b[0] for b in BUILDABLES]
     body = "[/Script/GameplayTags.GameplayTagsSettings]\r\nImportTagsFromConfig=True\r\nWarnOnInvalidTags=True\r\n" + \
         "".join(f'+GameplayTagList=(Tag="{t}",DevComment="")\r\n' for t in tags)

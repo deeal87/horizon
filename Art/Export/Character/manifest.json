@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "skeleton_source": "SKM_Body",
+  "parts": {
+    "Body": [
+      {
+        "name": "SKM_Body",
+        "slots": [
+          "Skin"
+        ],
+        "morphs": [
+          "Build"
+        ]
+      }
+    ],
+    "Head": [
+      {
+        "name": "SKM_Head_0",
+        "slots": [
+          "Skin"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Head_1",
+        "slots": [
+          "Skin"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Head_2",
+        "slots": [
+          "Skin"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Head_3",
+        "slots": [
+          "Skin"
+        ],
+        "morphs": []
+      }
+    ],
+    "Eyes": [
+      {
+        "name": "SKM_Eyes_0",
+        "slots": [
+          "EyeWhite",
+          "Iris",
+          "Pupil",
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Eyes_1",
+        "slots": [
+          "EyeWhite",
+          "Iris",
+          "Pupil",
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Eyes_2",
+        "slots": [
+          "EyeWhite",
+          "Iris",
+          "Pupil",
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Eyes_3",
+        "slots": [
+          "EyeWhite",
+          "Iris",
+          "Pupil",
+          "Hair"
+        ],
+        "morphs": []
+      }
+    ],
+    "Nose": [
+      {
+        "name": "SKM_Nose_0",
+        "slots": [
+          "Skin"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Nose_1",
+        "slots": [
+          "Skin"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Nose_2",
+        "slots": [
+          "Skin"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Nose_3",
+        "slots": [
+          "Skin"
+        ],
+        "morphs": []
+      }
+    ],
+    "Mouth": [
+      {
+        "name": "SKM_Mouth_0",
+        "slots": [
+          "Lip"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Mouth_1",
+        "slots": [
+          "Lip"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Mouth_2",
+        "slots": [
+          "Lip"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Mouth_3",
+        "slots": [
+          "Lip"
+        ],
+        "morphs": []
+      }
+    ],
+    "Hair": [
+      {
+        "name": "SKM_Hair_0",
+        "slots": [
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Hair_1",
+        "slots": [
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Hair_2",
+        "slots": [
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Hair_3",
+        "slots": [
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Hair_4",
+        "slots": [
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Hair_5",
+        "slots": [
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Hair_6",
+        "slots": [
+          "Hair"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Hair_7",
+        "slots": [
+          "Hair"
+        ],
+        "morphs": []
+      }
+    ],
+    "Outfit": [
+      {
+        "name": "SKM_Outfit_0",
+        "slots": [
+          "Outfit",
+          "Accent",
+          "Detail"
+        ],
+        "morphs": [
+          "Build"
+        ]
+      },
+      {
+        "name": "SKM_Outfit_1",
+        "slots": [
+          "Outfit",
+          "Accent",
+          "Detail"
+        ],
+        "morphs": [
+          "Build"
+        ]
+      },
+      {
+        "name": "SKM_Outfit_2",
+        "slots": [
+          "Outfit",
+          "Accent",
+          "Detail"
+        ],
+        "morphs": [
+          "Build"
+        ]
+      },
+      {
+        "name": "SKM_Outfit_3",
+        "slots": [
+          "Outfit",
+          "Accent",
+          "Detail"
+        ],
+        "morphs": [
+          "Build"
+        ]
+      }
+    ],
+    "Shoes": [
+      {
+        "name": "SKM_Shoes_0",
+        "slots": [
+          "Shoes",
+          "Sole",
+          "Skin"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Shoes_1",
+        "slots": [
+          "Shoes",
+          "Sole",
+          "Skin"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Shoes_2",
+        "slots": [
+          "Shoes",
+          "Sole",
+          "Skin"
+        ],
+        "morphs": []
+      }
+    ],
+    "Accessory": [
+      null,
+      {
+        "name": "SKM_Accessory_1",
+        "slots": [
+          "Accent",
+          "Detail",
+          "Gold"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Accessory_2",
+        "slots": [
+          "Accent",
+          "Detail",
+          "Gold"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Accessory_3",
+        "slots": [
+          "Accent",
+          "Detail",
+          "Gold"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Accessory_4",
+        "slots": [
+          "Accent",
+          "Detail",
+          "Gold"
+        ],
+        "morphs": []
+      },
+      {
+        "name": "SKM_Accessory_5",
+        "slots": [
+          "Accent",
+          "Detail",
+          "Gold"
+        ],
+        "morphs": []
+      }
+    ]
+  },
+  "animations": [
+    {
+      "name": "A_Idle",
+      "file": "Anims/A_Idle.fbx",
+      "frames": 61
+    },
+    {
+      "name": "A_Walk",
+      "file": "Anims/A_Walk.fbx",
+      "frames": 33
+    },
+    {
+      "name": "A_Run",
+      "file": "Anims/A_Run.fbx",
+      "frames": 23
+    },
+    {
+      "name": "A_Sprint",
+      "file": "Anims/A_Sprint.fbx",
+      "frames": 19
+    },
+    {
+      "name": "A_Jump",
+      "file": "Anims/A_Jump.fbx",
+      "frames": 12
+    },
+    {
+      "name": "A_Fall",
+      "file": "Anims/A_Fall.fbx",
+      "frames": 25
+    },
+    {
+      "name": "A_Land",
+      "file": "Anims/A_Land.fbx",
+      "frames": 12
+    },
+    {
+      "name": "A_Swim",
+      "file": "Anims/A_Swim.fbx",
+      "frames": 37
+    },
+    {
+      "name": "A_Harvest",
+      "file": "Anims/A_Harvest.fbx",
+      "frames": 24
+    },
+    {
+      "name": "A_Hammer",
+      "file": "Anims/A_Hammer.fbx",
+      "frames": 20
+    },
+    {
+      "name": "A_Wave",
+      "file": "Anims/A_Wave.fbx",
+      "frames": 40
+    }
+  ]
+}

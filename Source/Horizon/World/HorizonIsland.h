@@ -13,6 +13,7 @@ class USkyLightComponent;
 class UExponentialHeightFogComponent;
 class UVolumetricCloudComponent;
 class UPostProcessComponent;
+class UHierarchicalInstancedStaticMeshComponent;
 
 /** Water volume without brush. Characters use it while below SurfaceZ (see UHorizonCharacterMovementComponent). */
 UCLASS(NotPlaceable)
@@ -49,6 +50,9 @@ public:
 	/** Approximate slope in degrees at Position. */
 	static float SampleSlopeDegrees(int32 Seed, const FVector2D& Position);
 
+	/** Removes ground-cover instances inside WorldBox (under buildings). Local visuals only. */
+	void ClearGroundCover(const FBox& WorldBox);
+
 	/** A dry, flat beach point for player spawns. Index spreads multiple players. */
 	static FVector FindSpawnPoint(int32 Seed, int32 Index);
 
@@ -60,7 +64,11 @@ public:
 private:
 	void BuildTerrain();
 	void BuildWater();
+	void BuildGroundCover();
 	void BuildEnvironment();
+
+	/** Height of the rendered terrain mesh (exact triangle interpolation of the grid). */
+	float MeshHeight(const FVector2D& P) const;
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UProceduralMeshComponent> Terrain;
@@ -93,6 +101,12 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<AHorizonOceanVolume> Ocean;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> GroundCover;
+
+	/** Terrain grid heights (GridResolution²), kept for ground-cover placement. */
+	TArray<float> Heights;
 
 	int32 Seed = 0;
 };

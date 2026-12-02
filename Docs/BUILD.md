@@ -11,6 +11,18 @@
 3. Editor startet mit `/Engine/Maps/Entry` → **Play** → Hauptmenü.
    Hinweis: Die Spielwelt (Insel, Licht, Wasser, Input, UI) wird vollständig zur Laufzeit erzeugt; es werden keine `.uasset`-Dateien benötigt.
 
+## 3D-Assets aus Blender
+Die Low-Poly-Assets (Palmen, Laubbäume, Felsen, Büsche, Schilf, Gras, Blumen, Hütte, Boden, Wand, Kiste, Werkbank, Lagerfeuer, Laterne) entstehen vollständig per Skript.
+1. Nur bei Änderungen an den Assets neu erzeugen (Blender 4.2+ im PATH). Fertige Exporte liegen bereits in `Art/Export/`:
+```bash
+blender --background --python Tools/Blender/build_assets.py
+```
+   Optional mit Kontaktbogen zur Kontrolle: `-- --preview Art/Preview`; einzelne Assets: `-- --only SM_Palm_A SM_Hut_A`.
+2. In Unreal: *Tools → Execute Python Script* → `Tools/Unreal/import_horizon_assets.py` (importiert nach `/Game/Horizon/Meshes`, mit Kollision, Vertexfarben und LODs).
+3. `Tools/Unreal/create_horizon_materials.py` ausführen (Stylized, Foliage mit Wind, Wasser).
+4. Starten: Ressourcen, Gebäude und Bodenbewuchs nutzen automatisch die neuen Meshes. Fehlen sie, laufen die Platzhalter aus Grundformen weiter.
+5. Nach Änderungen an Material-Slots: `python3 Tools/Content/generate_game_data.py` (liest `Art/Export/manifest.json`).
+
 ## Look & Materialien (einmalig)
 1. Editor öffnen → *Tools → Execute Python Script* → `Tools/Unreal/create_horizon_materials.py`.
 2. Erzeugt `/Game/Horizon/Materials/M_HorizonStylized` und `M_HorizonWater`. Das Spiel nutzt sie automatisch: matte Stylized-Oberflächen und transparentes Tiefenwasser mit Schaum. Ohne die Assets laufen engine-eigene Fallbacks (Farbbänder).

@@ -51,6 +51,7 @@ void AHorizonResourceNode::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AHorizonResourceNode, NodeType);
 	DOREPLIFETIME(AHorizonResourceNode, RemainingHits);
+	DOREPLIFETIME_CONDITION(AHorizonResourceNode, PersistentId, COND_InitialOnly);
 }
 
 FText AHorizonResourceNode::GetInteractionText() const
@@ -136,7 +137,9 @@ void AHorizonResourceNode::RefreshVisuals()
 	}
 	if (!bVisualsBuilt)
 	{
-		HorizonVisuals::BuildParts(this, VisualRoot, Def->Parts, Parts);
+		// Stable per-node variant (palm A/B, rock A/B/C…) from the replicated persistent id.
+		const int32 Variant = 1 + int32(GetTypeHash(PersistentId) % uint32(FMath::Max(1, Def->AssetVariants)));
+		HorizonVisuals::BuildParts(this, VisualRoot, HorizonVisuals::SelectParts(Def->AssetParts, Def->Parts, Variant), Parts);
 		bVisualsBuilt = true;
 	}
 	// Depleted nodes shrink to a stump: readable state without extra assets.

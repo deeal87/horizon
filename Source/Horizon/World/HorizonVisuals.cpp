@@ -1,6 +1,7 @@
 // HORIZON – Islands of Tomorrow
 #include "World/HorizonVisuals.h"
 
+#include "Components/MeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/HorizonVisualSettings.h"
 #include "Engine/CollisionProfile.h"
@@ -14,22 +15,22 @@ UHorizonMaterialLibrary* UHorizonMaterialLibrary::Get(const UObject* WorldContex
 	return World ? World->GetSubsystem<UHorizonMaterialLibrary>() : nullptr;
 }
 
-UMaterialInstanceDynamic* UHorizonMaterialLibrary::GetColorMaterial(const FLinearColor& Color)
+UMaterialInstanceDynamic* UHorizonMaterialLibrary::GetColorMaterial(const FLinearColor& Color, bool bFoliage)
 {
-	const uint32 Key = Color.ToFColor(true).ToPackedRGBA();
+	const UHorizonVisualSettings& Look = UHorizonVisualSettings::Get();
+	if (!BaseMaterial)
+	{
+		BaseMaterial = Look.SurfaceMaterial.LoadSynchronous();
+		BaseMaterial = BaseMaterial ? BaseMaterial.Get() : LoadObject<UMaterialInterface>(nullptr, HorizonVisuals::BaseMaterialPath);
+		FoliageBaseMaterial = Look.FoliageMaterial.LoadSynchronous();
+	}
+	UMaterialInterface* Base = bFoliage && FoliageBaseMaterial ? FoliageBaseMaterial.Get() : BaseMaterial.Get();
+	const uint64 Key = (uint64(Base == FoliageBaseMaterial) << 32) | Color.ToFColor(true).ToPackedRGBA();
 	if (TObjectPtr<UMaterialInstanceDynamic>* Found = Cache.Find(Key))
 	{
 		return *Found;
 	}
-	if (!BaseMaterial)
-	{
-		BaseMaterial = UHorizonVisualSettings::Get().SurfaceMaterial.LoadSynchronous();
-	}
-	if (!BaseMaterial)
-	{
-		BaseMaterial = LoadObject<UMaterialInterface>(nullptr, HorizonVisuals::BaseMaterialPath);
-	}
-	UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(BaseMaterial, this);
+	UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Base, this);
 	Mid->SetVectorParameterValue(TEXT("Color"), Color);
 	Cache.Add(Key, Mid);
 	return Mid;
@@ -58,7 +59,6 @@ namespace HorizonVisuals
 		TArray<TObjectPtr<UStaticMeshComponent>>& InOutComponents, ECollisionMode Collision)
 	{
 		DestroyParts(InOutComponents);
-		UHorizonMaterialLibrary* Materials = UHorizonMaterialLibrary::Get(Owner);
 		for (const FHorizonMeshPart& Part : Parts)
 		{
 			UStaticMesh* Mesh = Part.Mesh.LoadSynchronous();
@@ -74,12 +74,48 @@ namespace HorizonVisuals
 			Comp->SetCollisionProfileName(bCollide ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
 			Comp->SetCanEverAffectNavigation(bCollide);
 			Comp->SetGenerateOverlapEvents(false);
-			if (Materials)
-			{
-				Comp->SetMaterial(0, Materials->GetColorMaterial(Part.Color));
-			}
+			ApplyColors(Comp, Part.Color, Part.SlotColors);
 			Comp->RegisterComponent();
 			InOutComponents.Add(Comp);
+		}
+	}
+
+	TArray<FHorizonMeshPart> SelectParts(TConstArrayView<FHorizonMeshPart> AssetParts, TConstArrayView<FHorizonMeshPart> Fallback, int32 Variant)
+	{
+		// Missing assets are remembered so hundreds of nodes do not retry the same failed load.
+		static TSet<FSoftObjectPath> Missing;
+		TArray<FHorizonMeshPart> Chosen;
+		for (const FHorizonMeshPart& Part : AssetParts)
+		{
+			if (Part.Variant != 0 && Part.Variant != Variant)
+			{
+				continue;
+			}
+			const FSoftObjectPath& Path = Part.Mesh.ToSoftObjectPath();
+			if (Missing.Contains(Path) || !Part.Mesh.LoadSynchronous())
+			{
+				Missing.Add(Path);
+				return TArray<FHorizonMeshPart>(Fallback.GetData(), Fallback.Num());
+			}
+			Chosen.Add(Part);
+		}
+		return Chosen.IsEmpty() ? TArray<FHorizonMeshPart>(Fallback.GetData(), Fallback.Num()) : Chosen;
+	}
+
+	void ApplyColors(UMeshComponent* Component, const FLinearColor& Default, TConstArrayView<FHorizonSlotColor> SlotColors)
+	{
+		UHorizonMaterialLibrary* Materials = Component ? UHorizonMaterialLibrary::Get(Component) : nullptr;
+		if (!Materials)
+		{
+			return;
+		}
+		const TArray<FName>& FoliageSlots = UHorizonVisualSettings::Get().FoliageSlots;
+		const TArray<FName> SlotNames = Component->GetMaterialSlotNames();
+		for (int32 Index = 0; Index < Component->GetNumMaterials(); ++Index)
+		{
+			const FName Slot = SlotNames.IsValidIndex(Index) ? SlotNames[Index] : NAME_None;
+			const FHorizonSlotColor* Override = SlotColors.FindByPredicate([&](const FHorizonSlotColor& C) { return C.Slot == Slot; });
+			Component->SetMaterial(Index, Materials->GetColorMaterial(Override ? Override->Color : Default, FoliageSlots.Contains(Slot)));
 		}
 	}
 

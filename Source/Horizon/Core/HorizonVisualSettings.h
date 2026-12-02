@@ -2,9 +2,51 @@
 #pragma once
 
 #include "Engine/DeveloperSettings.h"
+#include "Core/HorizonGameData.h"
 #include "HorizonVisualSettings.generated.h"
 
 class UMaterialInterface;
+class UStaticMesh;
+
+/** Instanced ground cover (grass, flowers) scattered on the grass band of an island. */
+USTRUCT()
+struct FHorizonGroundCover
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere)
+	TSoftObjectPtr<UStaticMesh> Mesh;
+
+	UPROPERTY(EditAnywhere)
+	TArray<FHorizonSlotColor> SlotColors;
+
+	/** Instances per square metre at the highest foliage quality. */
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 0))
+	float Density = 0.3f;
+
+	UPROPERTY(EditAnywhere)
+	FVector2D ScaleRange = FVector2D(0.8f, 1.3f);
+
+	/** Terrain height window in cm. */
+	UPROPERTY(EditAnywhere)
+	FVector2D HeightRange = FVector2D(140.f, 2600.f);
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 0, ClampMax = 90))
+	float MaxSlopeDegrees = 30.f;
+
+	/** Noise mask: patches where fbm(position * NoiseScale) > Threshold. */
+	UPROPERTY(EditAnywhere)
+	float NoiseScale = 0.0011f;
+
+	UPROPERTY(EditAnywhere)
+	float NoiseThreshold = -0.15f;
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 500))
+	float CullDistance = 6000.f;
+
+	UPROPERTY(EditAnywhere)
+	bool bCastShadow = false;
+};
 
 /**
  * Art-direction values (Docs/ART_DIRECTION.md) in one place: Project Settings → Game → Horizon Look.
@@ -32,6 +74,18 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Materials")
 	TSoftObjectPtr<UMaterialInterface> CloudMaterial;
 
+	/** Two-sided, wind-animated variant of the surface material (vertex alpha = wind weight). */
+	UPROPERTY(Config, EditAnywhere, Category = "Materials")
+	TSoftObjectPtr<UMaterialInterface> FoliageMaterial;
+
+	/** Material slot names rendered with FoliageMaterial. */
+	UPROPERTY(Config, EditAnywhere, Category = "Materials")
+	TArray<FName> FoliageSlots = {TEXT("Leaf"), TEXT("Grass"), TEXT("Reed"), TEXT("Stem"), TEXT("Petal")};
+
+	// ------------------------------------------------------------ Ground cover
+	UPROPERTY(Config, EditAnywhere, Category = "Ground Cover")
+	TArray<FHorizonGroundCover> GroundCover;
+
 	// ------------------------------------------------------------ Terrain
 	UPROPERTY(Config, EditAnywhere, Category = "Terrain") FLinearColor Seabed;
 	UPROPERTY(Config, EditAnywhere, Category = "Terrain") FLinearColor Sand;
@@ -58,7 +112,7 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Light") FLinearColor FogColor;
 
 	// ------------------------------------------------------------ Post
-	UPROPERTY(Config, EditAnywhere, Category = "Post", meta = (ClampMin = 0, ClampMax = 2)) float Saturation = 1.14f;
+	UPROPERTY(Config, EditAnywhere, Category = "Post", meta = (ClampMin = 0, ClampMax = 2)) float Saturation = 1.06f;
 	UPROPERTY(Config, EditAnywhere, Category = "Post", meta = (ClampMin = 0, ClampMax = 2)) float Contrast = 1.05f;
 	UPROPERTY(Config, EditAnywhere, Category = "Post", meta = (ClampMin = 0, ClampMax = 8)) float Bloom = 0.55f;
 	UPROPERTY(Config, EditAnywhere, Category = "Post", meta = (ClampMin = 0, ClampMax = 1)) float Vignette = 0.25f;

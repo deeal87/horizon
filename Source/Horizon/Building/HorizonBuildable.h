@@ -34,10 +34,14 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void OnRep_ReplicatedMovement() override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
 	void RebuildVisuals();
+
+	/** Removes grass/flowers poking through the building (local visuals on every machine). */
+	void ClearGroundCover() const;
 
 	UFUNCTION()
 	void OnRep_BuildableId() { RebuildVisuals(); }

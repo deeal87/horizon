@@ -13,3 +13,4 @@ Cozy Sandbox · Tycoon · Survival-Builder · Third-Person · Raumfahrt — Unre
 | [Docs/STEAM_RELEASE_CHECKLIST.md](Docs/STEAM_RELEASE_CHECKLIST.md) | Release-Checkliste |
 
 Schnellstart: `Horizon.uproject` → *Generate Visual Studio project files* → `Horizon.sln` → F5 → Play.
+3D-Assets: `Tools/Blender` (Erzeugung) → `Art/Export` (FBX) → `Tools/Unreal/import_horizon_assets.py` (Import), Details in [Docs/BUILD.md](Docs/BUILD.md).

@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "name": "SM_Palm_A",
+      "file": "SM_Palm_A.fbx",
+      "category": "nature",
+      "slots": [
+        "Bark",
+        "Leaf",
+        "Nut"
+      ],
+      "size_cm": [
+        404.6,
+        427.1,
+        560.6
+      ],
+      "triangles": 856,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Palm_B",
+      "file": "SM_Palm_B.fbx",
+      "category": "nature",
+      "slots": [
+        "Bark",
+        "Leaf",
+        "Nut"
+      ],
+      "size_cm": [
+        443.0,
+        402.9,
+        627.8
+      ],
+      "triangles": 912,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Tree_Broadleaf_A",
+      "file": "SM_Tree_Broadleaf_A.fbx",
+      "category": "nature",
+      "slots": [
+        "Bark",
+        "Leaf"
+      ],
+      "size_cm": [
+        345.6,
+        359.7,
+        494.9
+      ],
+      "triangles": 222,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Tree_Broadleaf_B",
+      "file": "SM_Tree_Broadleaf_B.fbx",
+      "category": "nature",
+      "slots": [
+        "Bark",
+        "Leaf"
+      ],
+      "size_cm": [
+        367.9,
+        328.2,
+        463.5
+      ],
+      "triangles": 222,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Rock_A",
+      "file": "SM_Rock_A.fbx",
+      "category": "nature",
+      "slots": [
+        "Rock",
+        "Moss"
+      ],
+      "size_cm": [
+        224.9,
+        156.0,
+        99.3
+      ],
+      "triangles": 100,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Rock_B",
+      "file": "SM_Rock_B.fbx",
+      "category": "nature",
+      "slots": [
+        "Rock",
+        "Moss"
+      ],
+      "size_cm": [
+        251.7,
+        180.8,
+        51.5
+      ],
+      "triangles": 80,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Rock_C",
+      "file": "SM_Rock_C.fbx",
+      "category": "nature",
+      "slots": [
+        "Rock",
+        "Moss"
+      ],
+      "size_cm": [
+        168.6,
+        125.8,
+        173.1
+      ],
+      "triangles": 100,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Bush_Berry_A",
+      "file": "SM_Bush_Berry_A.fbx",
+      "category": "nature",
+      "slots": [
+        "Leaf",
+        "Berry"
+      ],
+      "size_cm": [
+        128.1,
+        124.5,
+        104.3
+      ],
+      "triangles": 260,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Reed_A",
+      "file": "SM_Reed_A.fbx",
+      "category": "nature",
+      "slots": [
+        "Reed",
+        "Cattail"
+      ],
+      "size_cm": [
+        80.1,
+        89.1,
+        152.0
+      ],
+      "triangles": 280,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_GrassTuft_A",
+      "file": "SM_GrassTuft_A.fbx",
+      "category": "groundcover",
+      "slots": [
+        "Grass"
+      ],
+      "size_cm": [
+        39.8,
+        47.4,
+        39.3
+      ],
+      "triangles": 108,
+      "collision_pieces": 0
+    },
+    {
+      "name": "SM_GrassTuft_B",
+      "file": "SM_GrassTuft_B.fbx",
+      "category": "groundcover",
+      "slots": [
+        "Grass"
+      ],
+      "size_cm": [
+        32.1,
+        28.9,
+        29.0
+      ],
+      "triangles": 168,
+      "collision_pieces": 0
+    },
+    {
+      "name": "SM_Flower_A",
+      "file": "SM_Flower_A.fbx",
+      "category": "groundcover",
+      "slots": [
+        "Stem",
+        "Petal",
+        "Center"
+      ],
+      "size_cm": [
+        23.2,
+        14.3,
+        36.7
+      ],
+      "triangles": 200,
+      "collision_pieces": 0
+    },
+    {
+      "name": "SM_Hut_A",
+      "file": "SM_Hut_A.fbx",
+      "category": "building",
+      "slots": [
+        "Wood",
+        "WoodDark",
+        "Straw",
+        "Stone"
+      ],
+      "size_cm": [
+        550.0,
+        550.3,
+        533.7
+      ],
+      "triangles": 6432,
+      "collision_pieces": 9
+    },
+    {
+      "name": "SM_Floor_A",
+      "file": "SM_Floor_A.fbx",
+      "category": "building",
+      "slots": [
+        "Wood",
+        "WoodDark"
+      ],
+      "size_cm": [
+        298.8,
+        302.5,
+        25.0
+      ],
+      "triangles": 572,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Wall_A",
+      "file": "SM_Wall_A.fbx",
+      "category": "building",
+      "slots": [
+        "Wood",
+        "WoodDark"
+      ],
+      "size_cm": [
+        330.0,
+        24.0,
+        265.0
+      ],
+      "triangles": 528,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Crate_A",
+      "file": "SM_Crate_A.fbx",
+      "category": "building",
+      "slots": [
+        "Wood",
+        "WoodDark"
+      ],
+      "size_cm": [
+        120.0,
+        82.5,
+        80.3
+      ],
+      "triangles": 552,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Workbench_A",
+      "file": "SM_Workbench_A.fbx",
+      "category": "building",
+      "slots": [
+        "Wood",
+        "WoodDark",
+        "Stone"
+      ],
+      "size_cm": [
+        200.0,
+        99.5,
+        110.0
+      ],
+      "triangles": 584,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Campfire_A",
+      "file": "SM_Campfire_A.fbx",
+      "category": "building",
+      "slots": [
+        "Stone",
+        "WoodDark",
+        "Flame",
+        "FlameCore"
+      ],
+      "size_cm": [
+        128.8,
+        121.7,
+        73.9
+      ],
+      "triangles": 320,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Lantern_A",
+      "file": "SM_Lantern_A.fbx",
+      "category": "building",
+      "slots": [
+        "WoodDark",
+        "Glow"
+      ],
+      "size_cm": [
+        77.0,
+        40.0,
+        225.0
+      ],
+      "triangles": 172,
+      "collision_pieces": 1
+    }
+  ]
+}

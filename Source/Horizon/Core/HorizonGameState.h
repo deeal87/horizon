@@ -29,6 +29,7 @@ public:
 	void SetWorld(int32 Seed, const FString& Name);
 
 	bool IsWorldReady() const { return Island != nullptr; }
+	AHorizonIsland* GetIsland() const { return Island; }
 	const FString& GetWorldName() const { return World.Name; }
 	int32 GetWorldSeed() const { return World.Seed; }
 

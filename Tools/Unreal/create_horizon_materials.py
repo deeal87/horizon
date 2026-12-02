@@ -2,8 +2,8 @@
 
 Run once in Unreal Editor 5.8: Tools → Execute Python Script → this file
 (or Output Log → Cmd → `py "<Projekt>/Tools/Unreal/create_horizon_materials.py"`).
-Re-running overwrites both assets. The game picks them up automatically via
-Project Settings → Horizon Look (SurfaceMaterial / WaterMaterial); without them it falls back to engine materials.
+Re-running overwrites the assets. The game picks them up automatically via
+Project Settings → Horizon Look (SurfaceMaterial / FoliageMaterial / WaterMaterial); without them it falls back to engine materials.
 """
 import unreal
 
@@ -46,26 +46,54 @@ def finish(mat):
     unreal.log(f"HORIZON: created {mat.get_path_name()}")
 
 
-def stylized_surface():
-    """Opaque, matte stylized PBR with a soft fresnel rim. Parameter 'Color' is set per prop at runtime."""
-    mat = new_material("M_HorizonStylized")
-    color = vector(mat, "Color", (1.0, 1.0, 1.0), -600, 0)
-    rough = scalar(mat, "Roughness", 0.82, -600, 200)
-    rim_strength = scalar(mat, "RimStrength", 0.12, -600, 400)
-    fresnel = node(mat, unreal.MaterialExpressionFresnel, -400, 400, exponent=4.0, base_reflect_fraction=0.0)
-    rim = node(mat, unreal.MaterialExpressionMultiply, -200, 350)
+WIND_FUNCTION = "/Engine/Functions/Engine_MaterialFunctions01/WorldPositionOffset/SimpleGrassWind.SimpleGrassWind"
+
+
+def stylized(name, foliage=False):
+    """Matte stylized PBR: BaseColor = Color × vertex colour (baked AO/gradients from Tools/Blender), soft fresnel rim.
+
+    Foliage variant: two-sided, wind via SimpleGrassWind weighted by vertex alpha (0 at the base, 1 at the tips).
+    """
+    mat = new_material(name)
+    color = vector(mat, "Color", (1.0, 1.0, 1.0), -900, 0)
+    vertex = node(mat, unreal.MaterialExpressionVertexColor, -900, 150)
+    base = node(mat, unreal.MaterialExpressionMultiply, -650, 50)
+    link(color, base, "A")
+    link(vertex, base, "B")
+    rough = scalar(mat, "Roughness", 0.82 if not foliage else 0.7, -600, 200)
+    rim_strength = scalar(mat, "RimStrength", 0.12, -900, 450)
+    fresnel = node(mat, unreal.MaterialExpressionFresnel, -700, 450, exponent=4.0, base_reflect_fraction=0.0)
+    rim = node(mat, unreal.MaterialExpressionMultiply, -450, 400)
     link(fresnel, rim, "A")
     link(rim_strength, rim, "B")
-    rim_color = node(mat, unreal.MaterialExpressionMultiply, -50, 300)
+    rim_color = node(mat, unreal.MaterialExpressionMultiply, -250, 350)
     link(rim, rim_color, "A")
-    link(color, rim_color, "B")
-    spec = node(mat, unreal.MaterialExpressionConstant, -200, 150, r=0.25)
+    link(base, rim_color, "B")
+    spec = node(mat, unreal.MaterialExpressionConstant, -250, 150, r=0.25 if not foliage else 0.35)
 
-    MEL.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    MEL.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
     MEL.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     MEL.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
     MEL.connect_material_property(rim_color, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+    if foliage:
+        mat.set_editor_property("two_sided", True)
+        wind = node(mat, unreal.MaterialExpressionMaterialFunctionCall, -450, 650)
+        wind.set_editor_property("material_function", unreal.load_asset(WIND_FUNCTION))  # PostEditChange rebuilds the pins
+        link(scalar(mat, "WindIntensity", 0.25, -900, 600), wind, "WindIntensity")
+        link(scalar(mat, "WindSpeed", 0.6, -900, 700), wind, "WindSpeed")
+        link(vertex, wind, "WindWeight", "A")
+        link(node(mat, unreal.MaterialExpressionConstant3Vector, -900, 800), wind, "AdditionalWPO")
+        MEL.connect_material_property(wind, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     finish(mat)
+
+
+def stylized_surface():
+    stylized("M_HorizonStylized")
+
+
+def stylized_foliage():
+    stylized("M_HorizonFoliage", foliage=True)
 
 
 def depth_water():
@@ -118,4 +146,5 @@ def depth_water():
 
 
 stylized_surface()
+stylized_foliage()
 depth_water()

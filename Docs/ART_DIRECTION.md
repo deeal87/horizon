@@ -66,5 +66,8 @@ Regeln: maximal 3 Hauptfarben pro Bildausschnitt + 1 Akzent. Schatten werden nic
 | Wasser | eigenes Mesh mit Tiefen-Material (kein Water-Plugin: zu teuer für Low-End, schwer replizierbar) |
 | Datengetrieben | Alle Look-Werte in **Project Settings → Horizon Look** (`UHorizonVisualSettings`); Inselfarben, Wasserfarben, Licht, Post-Processing ohne Code änderbar |
 
-## 7. Prototyp-Stand
+## 7. Asset-Pipeline
+`Tools/Blender/build_assets.py` baut alle Insel-Assets prozedural: facettierte Low-Poly-Formen, gefaste Holzkanten, Vertexfarben als Licht-/AO-Verlauf (RGB) und Windgewicht (Alpha), benannte Material-Slots, die zur Laufzeit aus dieser Palette (`Tools/Blender/horizon_assets/palette.py`) eingefärbt werden, sowie UCX-Kollision. Neue Assets folgen demselben Muster: eine Funktion im passenden Modul und ein Eintrag in `ASSETS`.
+
+## 8. Prototyp-Stand
 Der Prototyp nutzt bereits Palette, Licht, Wolken, Post-Processing, Tiefen-Farbverlauf des Wassers mit Schaumring, facettierte Felsklippen und zusammengesetzte Primitive als Platzhalter-Props. `Tools/Unreal/create_horizon_materials.py` erzeugt im Editor die beiden Master-Materialien. Sobald sie vorhanden sind, verwendet das Spiel sie automatisch (transparentes Tiefenwasser statt Farbbändern). Finale Meshes folgen über die Blender-Pipeline (`Docs/ASSET_LICENSES.md`).

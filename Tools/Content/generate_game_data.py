@@ -5,11 +5,18 @@ gameplay tags in Config/DefaultGameplayTags.ini.
 Prototype props are composed from engine primitives in the art-direction palette (Docs/ART_DIRECTION.md).
 Edit the tables below, run `python3 Tools/Content/generate_game_data.py`, commit script + ini together.
 """
+import json
 import math
 import pathlib
 import re
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "Tools" / "Blender"))
+from horizon_assets.palette import SLOT_COLORS  # noqa: E402  (pure Python, no Blender needed)
+
+MESH_DIR = "/Game/Horizon/Meshes"
+MATERIAL_DIR = "/Game/Horizon/Materials"
 MESH = {k: f"/Engine/BasicShapes/{v}.{v}" for k, v in {"cube": "Cube", "sphere": "Sphere", "cyl": "Cylinder", "cone": "Cone"}.items()}
 
 # Palette (sRGB hex) – keep in sync with Docs/ART_DIRECTION.md
@@ -40,6 +47,27 @@ def part(mesh, loc, size_cm, color, rot=(0, 0, 0), collision=True):
     if not collision:
         text += ",bCollision=False"
     return text + ")"
+
+
+def slot_colors(slots, overrides=None):
+    colors = {**SLOT_COLORS, **(overrides or {})}
+    entries = []
+    for slot in slots:
+        r, g, b = linear(colors[slot])
+        entries.append(f'(Slot="{slot}",Color=(R={r},G={g},B={b},A=1))')
+    return "(" + ",".join(entries) + ")"
+
+
+def manifest_slots():
+    """Slot names per Blender asset (Art/Export/manifest.json) so colours always match the meshes."""
+    path = ROOT / "Art" / "Export" / "manifest.json"
+    return {a["name"]: a["slots"] for a in json.loads(path.read_text(encoding="utf-8"))["assets"]}
+
+
+def asset(name, variant=0, overrides=None):
+    """Authored mesh part (Tools/Blender → Tools/Unreal/import_horizon_assets.py)."""
+    return (f'(Mesh="{MESH_DIR}/{name}.{name}",SlotColors={slot_colors(manifest_slots()[name], overrides)},'
+            f"Variant={variant})")
 
 
 def tag(name):
@@ -202,24 +230,34 @@ WOODI, STONEI, FIBERI, BERRYI = "Item.Resource.Wood", "Item.Resource.Stone", "It
 
 ITEMS = [(WOODI, "Wood", "Holz", "A06A3C"), (STONEI, "Stone", "Stein", "9AA0A6"), (FIBERI, "Fiber", "Fasern", "B8C95A"), (BERRYI, "Berries", "Beeren", BERRY)]
 
-# id, key, name, yield, per hit, hits, regrow s, weight, height range, parts
+# id, key, name, yield, per hit, hits, regrow s, weight, height range, fallback parts, authored variants
 NODES = [
-    ("Node.Tree.Palm", "Palm", "Palme", WOODI, 2, 4, 300, 1.4, (100, 900), palm()),
-    ("Node.Tree.Broadleaf", "Broadleaf", "Laubbaum", WOODI, 3, 5, 420, 0.9, (350, 2600), broadleaf()),
-    ("Node.Rock", "Rock", "Felsen", STONEI, 2, 5, 480, 1.0, (80, 4000), rock()),
-    ("Node.Bush.Berry", "BerryBush", "Beerenstrauch", BERRYI, 1, 3, 200, 0.6, (120, 1600), berry_bush()),
-    ("Node.Grass.Reed", "Reed", "Schilfgras", FIBERI, 2, 2, 150, 0.9, (100, 800), reed()),
+    ("Node.Tree.Palm", "Palm", "Palme", WOODI, 2, 4, 300, 1.4, (100, 900), palm(), ["SM_Palm_A", "SM_Palm_B"]),
+    ("Node.Tree.Broadleaf", "Broadleaf", "Laubbaum", WOODI, 3, 5, 420, 0.9, (350, 2600), broadleaf(), ["SM_Tree_Broadleaf_A", "SM_Tree_Broadleaf_B"]),
+    ("Node.Rock", "Rock", "Felsen", STONEI, 2, 5, 480, 1.0, (80, 4000), rock(), ["SM_Rock_A", "SM_Rock_B", "SM_Rock_C"]),
+    ("Node.Bush.Berry", "BerryBush", "Beerenstrauch", BERRYI, 1, 3, 200, 0.6, (120, 1600), berry_bush(), ["SM_Bush_Berry_A"]),
+    ("Node.Grass.Reed", "Reed", "Schilfgras", FIBERI, 2, 2, 150, 0.9, (100, 800), reed(), ["SM_Reed_A"]),
 ]
 
-# id, key, name, cost, parts, half extent, grid, max slope
+# id, key, name, cost, fallback parts, half extent, grid, max slope, authored mesh
 BUILDABLES = [
-    ("Build.Floor", "Floor", "Holzplattform", [(WOODI, 4)], floor(), (150, 150, 20), 100, 30),
-    ("Build.Wall", "Wall", "Holzwand", [(WOODI, 3)], wall(), (150, 14, 130), 100, 25),
-    ("Build.Hut", "Hut", "Hütte", [(WOODI, 10), (STONEI, 4), (FIBERI, 4)], hut(), (240, 240, 260), 100, 22),
-    ("Build.Storage", "Storage", "Lagerkiste", [(WOODI, 6)], crate(), (62, 42, 46), 50, 30),
-    ("Build.Workbench", "Workbench", "Werkbank", [(WOODI, 8), (STONEI, 3)], workbench(), (100, 50, 60), 50, 20),
-    ("Build.Campfire", "Campfire", "Lagerfeuer", [(WOODI, 3), (STONEI, 3)], campfire(), (60, 60, 30), 50, 20),
-    ("Build.Lantern", "Lantern", "Laterne", [(WOODI, 2), (FIBERI, 1)], lantern(), (30, 20, 115), 50, 35),
+    ("Build.Floor", "Floor", "Holzplattform", [(WOODI, 4)], floor(), (150, 150, 20), 100, 30, "SM_Floor_A"),
+    ("Build.Wall", "Wall", "Holzwand", [(WOODI, 3)], wall(), (160, 14, 130), 100, 25, "SM_Wall_A"),
+    ("Build.Hut", "Hut", "Hütte", [(WOODI, 10), (STONEI, 4), (FIBERI, 4)], hut(), (240, 240, 260), 100, 22, "SM_Hut_A"),
+    ("Build.Storage", "Storage", "Lagerkiste", [(WOODI, 6)], crate(), (62, 42, 46), 50, 30, "SM_Crate_A"),
+    ("Build.Workbench", "Workbench", "Werkbank", [(WOODI, 8), (STONEI, 3)], workbench(), (100, 50, 60), 50, 20, "SM_Workbench_A"),
+    ("Build.Campfire", "Campfire", "Lagerfeuer", [(WOODI, 3), (STONEI, 3)], campfire(), (64, 64, 30), 50, 20, "SM_Campfire_A"),
+    ("Build.Lantern", "Lantern", "Laterne", [(WOODI, 2), (FIBERI, 1)], lantern(), (30, 20, 115), 50, 35, "SM_Lantern_A"),
+]
+
+# Instanced ground cover: mesh, density per m², scale, colour overrides, noise threshold
+GROUND_COVER = [
+    ("SM_GrassTuft_A", 1.6, (0.8, 1.4), {"Grass": "6DB33F"}, -0.35),
+    ("SM_GrassTuft_B", 1.1, (0.9, 1.5), {"Grass": "86C24A"}, -0.1),
+    ("SM_GrassTuft_A", 0.5, (0.7, 1.1), {"Grass": "4E9A35"}, 0.15),
+    ("SM_Flower_A", 0.1, (0.9, 1.3), {"Petal": "F4D35E"}, 0.1),
+    ("SM_Flower_A", 0.07, (0.9, 1.2), {"Petal": "F7F3EA", "Center": "F2B33D"}, 0.2),
+    ("SM_Flower_A", 0.05, (0.9, 1.2), {"Petal": "E86FA0"}, 0.3),
 ]
 
 STARTING_ITEMS = [(WOODI, 5), (STONEI, 2)]
@@ -240,13 +278,31 @@ def build_section():
     for t, key, name, color in ITEMS:
         r, g, b = linear(color)
         lines.append(f"+Items=(Id={tag(t)},DisplayName={loc_text(key, name)},MaxStack=999,IconColor=(R={r},G={g},B={b},A=1))")
-    for t, key, name, item, per_hit, hits, regrow, weight, hr, parts in NODES:
+    for t, key, name, item, per_hit, hits, regrow, weight, hr, parts, variants in NODES:
+        assets = ",".join(asset(mesh, variant=i + 1) for i, mesh in enumerate(variants))
         lines.append(f"+ResourceNodes=(Id={tag(t)},DisplayName={loc_text(key, name)},YieldItem={tag(item)},YieldPerHit={per_hit},Hits={hits},"
-                     f"RegrowSeconds={regrow},SpawnWeight={weight},SpawnHeightRange=(X={hr[0]},Y={hr[1]}),Parts=({','.join(parts)}))")
-    for t, key, name, cost, parts, he, grid, slope in BUILDABLES:
+                     f"RegrowSeconds={regrow},SpawnWeight={weight},SpawnHeightRange=(X={hr[0]},Y={hr[1]}),Parts=({','.join(parts)}),"
+                     f"AssetParts=({assets}),AssetVariants={len(variants)})")
+    for t, key, name, cost, parts, he, grid, slope, mesh in BUILDABLES:
         lines.append(f"+Buildables=(Id={tag(t)},DisplayName={loc_text(key, name)},Cost={stacks(cost)},Parts=({','.join(parts)}),"
-                     f"HalfExtent={vec(*he)},GridSize={grid},MaxSlopeDegrees={slope})")
+                     f"AssetParts=({asset(mesh)}),HalfExtent={vec(*he)},GridSize={grid},MaxSlopeDegrees={slope})")
     lines += [f"+StartingItems=(ItemId={tag(i)},Count={n})" for i, n in STARTING_ITEMS]
+    return "\r\n".join(lines) + "\r\n"
+
+
+def visual_section():
+    lines = [
+        "[/Script/Horizon.HorizonVisualSettings]",
+        "; Materials come from Tools/Unreal/create_horizon_materials.py; missing assets fall back to engine materials.",
+        f"SurfaceMaterial={MATERIAL_DIR}/M_HorizonStylized.M_HorizonStylized",
+        f"FoliageMaterial={MATERIAL_DIR}/M_HorizonFoliage.M_HorizonFoliage",
+        f"WaterMaterial={MATERIAL_DIR}/M_HorizonWater.M_HorizonWater",
+    ]
+    slots = manifest_slots()
+    for mesh, density, scale_range, overrides, threshold in GROUND_COVER:
+        lines.append(f'+GroundCover=(Mesh="{MESH_DIR}/{mesh}.{mesh}",SlotColors={slot_colors(slots[mesh], overrides)},'
+                     f"Density={density},ScaleRange=(X={scale_range[0]},Y={scale_range[1]}),HeightRange=(X=130,Y=2600),"
+                     f"MaxSlopeDegrees=30,NoiseScale=0.0011,NoiseThreshold={threshold},CullDistance={4500 if 'Grass' in mesh else 3500})")
     return "\r\n".join(lines) + "\r\n"
 
 
@@ -260,6 +316,7 @@ def replace_section(path, header, body):
 
 def main():
     replace_section(ROOT / "Config/DefaultGame.ini", "[/Script/Horizon.HorizonGameData]", build_section())
+    replace_section(ROOT / "Config/DefaultGame.ini", "[/Script/Horizon.HorizonVisualSettings]", visual_section())
     tags = [i[0] for i in ITEMS] + [n[0] for n in NODES] + [b[0] for b in BUILDABLES]
     body = "[/Script/GameplayTags.GameplayTagsSettings]\r\nImportTagsFromConfig=True\r\nWarnOnInvalidTags=True\r\n" + \
         "".join(f'+GameplayTagList=(Tag="{t}",DevComment="")\r\n' for t in tags)

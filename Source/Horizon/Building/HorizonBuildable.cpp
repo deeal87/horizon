@@ -3,6 +3,8 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Core/HorizonGameData.h"
+#include "Core/HorizonGameState.h"
+#include "World/HorizonIsland.h"
 #include "Net/UnrealNetwork.h"
 #include "SaveSystem/HorizonWorldStateSubsystem.h"
 #include "World/HorizonVisuals.h"
@@ -34,6 +36,7 @@ void AHorizonBuildable::BeginPlay()
 {
 	Super::BeginPlay();
 	RebuildVisuals();
+	ClearGroundCover();
 	if (HasAuthority())
 	{
 		UHorizonWorldStateSubsystem::Register(this);
@@ -50,13 +53,29 @@ void AHorizonBuildable::Relocate(const FTransform& NewTransform)
 {
 	FlushNetDormancy();
 	SetActorTransform(NewTransform, false, nullptr, ETeleportType::TeleportPhysics);
+	ClearGroundCover();
+}
+
+void AHorizonBuildable::OnRep_ReplicatedMovement()
+{
+	Super::OnRep_ReplicatedMovement();
+	ClearGroundCover();
+}
+
+void AHorizonBuildable::ClearGroundCover() const
+{
+	const AHorizonGameState* GS = GetWorld() ? GetWorld()->GetGameState<AHorizonGameState>() : nullptr;
+	if (AHorizonIsland* Island = GS ? GS->GetIsland() : nullptr)
+	{
+		Island->ClearGroundCover(GetComponentsBoundingBox(true).ExpandBy(FVector(20.f, 20.f, 50.f)));
+	}
 }
 
 void AHorizonBuildable::RebuildVisuals()
 {
 	if (const FHorizonBuildableDef* Def = GetDef())
 	{
-		HorizonVisuals::BuildParts(this, Root, Def->Parts, Parts);
+		HorizonVisuals::BuildParts(this, Root, HorizonVisuals::SelectParts(Def->AssetParts, Def->Parts), Parts);
 	}
 }
 
@@ -76,7 +95,8 @@ void AHorizonBuildPreview::ShowBuildable(const FHorizonBuildableDef& Def)
 	}
 	ShownId = Def.Id;
 	ValidState = -1;
-	HorizonVisuals::BuildParts(this, GetRootComponent(), Def.Parts, Parts, HorizonVisuals::ECollisionMode::None);
+	HorizonVisuals::BuildParts(this, GetRootComponent(), HorizonVisuals::SelectParts(Def.AssetParts, Def.Parts), Parts,
+		HorizonVisuals::ECollisionMode::None);
 	for (UStaticMeshComponent* Part : Parts)
 	{
 		Part->SetCastShadow(false);

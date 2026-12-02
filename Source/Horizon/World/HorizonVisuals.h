@@ -7,6 +7,7 @@
 
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
+class UMeshComponent;
 class UStaticMeshComponent;
 
 /** Shares one dynamic material per color across all actors in a world (keeps MID count bounded). */
@@ -18,7 +19,8 @@ class HORIZON_API UHorizonMaterialLibrary : public UWorldSubsystem
 public:
 	static UHorizonMaterialLibrary* Get(const UObject* WorldContext);
 
-	UMaterialInstanceDynamic* GetColorMaterial(const FLinearColor& Color);
+	/** bFoliage → two-sided wind material when available (Horizon Look → FoliageMaterial). */
+	UMaterialInstanceDynamic* GetColorMaterial(const FLinearColor& Color, bool bFoliage = false);
 
 	/** Translucent depth water if the asset exists (see Horizon Look); nullptr otherwise. */
 	UMaterialInstanceDynamic* GetWaterMaterial();
@@ -33,7 +35,10 @@ private:
 	TObjectPtr<UMaterialInterface> BaseMaterial;
 
 	UPROPERTY(Transient)
-	TMap<uint32, TObjectPtr<UMaterialInstanceDynamic>> Cache;
+	TObjectPtr<UMaterialInterface> FoliageBaseMaterial;
+
+	UPROPERTY(Transient)
+	TMap<uint64, TObjectPtr<UMaterialInstanceDynamic>> Cache;
 };
 
 namespace HorizonVisuals
@@ -48,6 +53,13 @@ namespace HorizonVisuals
 		TArray<TObjectPtr<UStaticMeshComponent>>& InOutComponents, ECollisionMode Collision = ECollisionMode::FromPart);
 
 	HORIZON_API void DestroyParts(TArray<TObjectPtr<UStaticMeshComponent>>& InOutComponents);
+
+	/** Authored mesh parts if every mesh of the chosen variant loads, otherwise the primitive fallback. */
+	HORIZON_API TArray<FHorizonMeshPart> SelectParts(TConstArrayView<FHorizonMeshPart> AssetParts,
+		TConstArrayView<FHorizonMeshPart> Fallback, int32 Variant = 1);
+
+	/** Colours every material slot: Default, overridden per named slot; foliage slots get the wind material. */
+	HORIZON_API void ApplyColors(UMeshComponent* Component, const FLinearColor& Default, TConstArrayView<FHorizonSlotColor> SlotColors);
 
 	/** Overrides the material of all components with a single color (build preview). */
 	HORIZON_API void TintParts(TConstArrayView<TObjectPtr<UStaticMeshComponent>> Components, const FLinearColor& Color);

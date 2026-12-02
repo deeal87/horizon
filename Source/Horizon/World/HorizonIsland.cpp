@@ -2,6 +2,8 @@
 #include "World/HorizonIsland.h"
 
 #include "Components/DirectionalLightComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "GameFramework/GameUserSettings.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -127,6 +129,8 @@ AHorizonIsland::AHorizonIsland()
 	Sun->SetMobility(EComponentMobility::Movable);
 	Sun->SetAtmosphereSunLight(true);
 	Sun->SetDynamicShadowCascades(3);
+	Sun->ContactShadowLength = 0.04f;   // grounds small props and grass
+	Sun->LightSourceAngle = 1.2f;       // slightly softer stylized shadows
 
 	Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
 	Atmosphere->SetupAttachment(Terrain);
@@ -217,6 +221,7 @@ void AHorizonIsland::Build(int32 InSeed)
 	Seed = InSeed;
 	BuildTerrain();
 	BuildWater();
+	BuildGroundCover();
 	BuildEnvironment();
 }
 
@@ -234,6 +239,11 @@ void AHorizonIsland::BuildTerrain()
 			const FVector2D P = FGrid::At(X, Y);
 			Pos[Y * Res + X] = FVector(P, SampleHeight(Seed, P));
 		}
+	}
+	Heights.SetNumUninitialized(Res * Res);
+	for (int32 I = 0; I < Res * Res; ++I)
+	{
+		Heights[I] = float(Pos[I].Z);
 	}
 	auto SmoothNormal = [&](int32 Index)
 	{
@@ -349,6 +359,104 @@ void AHorizonIsland::BuildWater()
 		FSection& S = Sections[Band];
 		WaterSurface->CreateMeshSection(Band, S.Vertices, S.Triangles, S.Normals, S.UVs, {}, {}, false);
 		WaterSurface->SetMaterial(Band, Materials->GetColorMaterial(Colors[Band]));
+	}
+}
+
+float AHorizonIsland::MeshHeight(const FVector2D& P) const
+{
+	constexpr int32 Res = FGrid::Res;
+	const float GX = float((P.X + TerrainExtent) / FGrid::Step);
+	const float GY = float((P.Y + TerrainExtent) / FGrid::Step);
+	const int32 X = FMath::Clamp(FMath::FloorToInt32(GX), 0, Res - 2);
+	const int32 Y = FMath::Clamp(FMath::FloorToInt32(GY), 0, Res - 2);
+	const float FX = FMath::Clamp(GX - float(X), 0.f, 1.f), FY = FMath::Clamp(GY - float(Y), 0.f, 1.f);
+	const float H00 = Heights[Y * Res + X], H10 = Heights[Y * Res + X + 1];
+	const float H01 = Heights[(Y + 1) * Res + X], H11 = Heights[(Y + 1) * Res + X + 1];
+	// Same diagonal split as FGrid::ForEachTriangle: (00, 01, 11) and (00, 11, 10).
+	return FY > FX ? H00 + FY * (H01 - H00) + FX * (H11 - H01) : H00 + FX * (H10 - H00) + FY * (H11 - H10);
+}
+
+void AHorizonIsland::BuildGroundCover()
+{
+	for (UHierarchicalInstancedStaticMeshComponent* Existing : GroundCover)
+	{
+		if (Existing)
+		{
+			Existing->DestroyComponent();
+		}
+	}
+	GroundCover.Reset();
+	if (Heights.IsEmpty() || GetNetMode() == NM_DedicatedServer)
+	{
+		return; // purely visual
+	}
+
+	// Density follows the player's foliage quality (Low → Epic).
+	static constexpr float QualityScale[] = {0.15f, 0.4f, 0.75f, 1.f, 1.f};
+	const UGameUserSettings* UserSettings = UGameUserSettings::GetGameUserSettings();
+	const float Quality = QualityScale[FMath::Clamp(UserSettings ? UserSettings->GetFoliageQuality() : 2, 0, 4)];
+
+	const TArray<FHorizonGroundCover>& Entries = UHorizonVisualSettings::Get().GroundCover;
+	const float Range = IslandRadius * 1.5f;
+	for (int32 EntryIndex = 0; EntryIndex < Entries.Num(); ++EntryIndex)
+	{
+		const FHorizonGroundCover& Entry = Entries[EntryIndex];
+		UStaticMesh* Mesh = Entry.Mesh.LoadSynchronous();
+		const float Density = Entry.Density * Quality;
+		if (!Mesh || Density <= 0.f)
+		{
+			continue;
+		}
+		const float Spacing = 100.f / FMath::Sqrt(Density); // cm between instances on a jittered grid
+		FRandomStream Rng(Seed * 131 + EntryIndex * 7919);
+		TArray<FTransform> Instances;
+		for (float Y = -Range; Y < Range; Y += Spacing)
+		{
+			for (float X = -Range; X < Range; X += Spacing)
+			{
+				const FVector2D P(X + Rng.FRandRange(0.f, Spacing), Y + Rng.FRandRange(0.f, Spacing));
+				const float Height = MeshHeight(P);
+				if (Height < Entry.HeightRange.X || Height > Entry.HeightRange.Y
+					|| Fbm(Seed + 71 + EntryIndex, P * Entry.NoiseScale, 2) < Entry.NoiseThreshold)
+				{
+					continue;
+				}
+				const float Rise = FMath::Abs(MeshHeight(P + FVector2D(60.f, 0.f)) - Height) + FMath::Abs(MeshHeight(P + FVector2D(0.f, 60.f)) - Height);
+				if (FMath::RadiansToDegrees(FMath::Atan(Rise / 60.f)) > Entry.MaxSlopeDegrees)
+				{
+					continue;
+				}
+				Instances.Emplace(FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f), FVector(P, Height - 2.f),
+					FVector(Rng.FRandRange(Entry.ScaleRange.X, Entry.ScaleRange.Y)));
+			}
+		}
+
+		UHierarchicalInstancedStaticMeshComponent* Cover = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+		Cover->SetupAttachment(Terrain);
+		Cover->SetStaticMesh(Mesh);
+		Cover->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Cover->SetCastShadow(Entry.bCastShadow);
+		Cover->SetCullDistances(int32(Entry.CullDistance * 0.75f), int32(Entry.CullDistance));
+		Cover->bAffectDistanceFieldLighting = false;
+		HorizonVisuals::ApplyColors(Cover, FLinearColor::White, Entry.SlotColors);
+		Cover->RegisterComponent();
+		Cover->AddInstances(Instances, /*bShouldReturnIndices*/ false, /*bWorldSpace*/ true);
+		GroundCover.Add(Cover);
+	}
+}
+
+void AHorizonIsland::ClearGroundCover(const FBox& WorldBox)
+{
+	for (UHierarchicalInstancedStaticMeshComponent* Cover : GroundCover)
+	{
+		if (Cover)
+		{
+			const TArray<int32> Inside = Cover->GetInstancesOverlappingBox(WorldBox, /*bBoxInWorldSpace*/ true);
+			if (!Inside.IsEmpty())
+			{
+				Cover->RemoveInstances(Inside);
+			}
+		}
 	}
 }
 

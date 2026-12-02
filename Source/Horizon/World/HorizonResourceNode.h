@@ -60,7 +60,7 @@ private:
 	UPROPERTY(SaveGame)
 	float RegrowRemaining = 0.f;
 
-	UPROPERTY(SaveGame)
+	UPROPERTY(Replicated, SaveGame)
 	FGuid PersistentId;
 
 	UPROPERTY(VisibleAnywhere)

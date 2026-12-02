@@ -14,8 +14,8 @@ UHorizonVisualSettings::UHorizonVisualSettings()
 	CloudMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst")));
 	Seabed = Srgb(TEXT("D9C48E"));
 	Sand = Srgb(TEXT("EED9A6"));
-	Grass = Srgb(TEXT("7CC243"));
-	GrassDark = Srgb(TEXT("3F9A3A"));
+	Grass = Srgb(TEXT("6CA83F"));     // calmer than pure lime: ground cover adds the detail
+	GrassDark = Srgb(TEXT("3F8A36"));
 	Rock = Srgb(TEXT("6F6A66"));
 	Foam = Srgb(TEXT("F3FBF9"));
 	Shallow = Srgb(TEXT("3FD0D6"));

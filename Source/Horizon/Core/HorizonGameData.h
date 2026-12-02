@@ -38,7 +38,20 @@ struct FHorizonItemDef
 	FLinearColor IconColor = FLinearColor::White;
 };
 
-/** One visual building block. Lets content be composed in data before final meshes exist. */
+/** Colour for one named material slot of an authored mesh (slot names come from Tools/Blender). */
+USTRUCT()
+struct FHorizonSlotColor
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere)
+	FName Slot;
+
+	UPROPERTY(EditAnywhere)
+	FLinearColor Color = FLinearColor::White;
+};
+
+/** One visual building block: an authored mesh, or a coloured primitive as fallback. */
 USTRUCT()
 struct FHorizonMeshPart
 {
@@ -61,6 +74,14 @@ struct FHorizonMeshPart
 
 	UPROPERTY(EditAnywhere)
 	bool bCollision = true;
+
+	/** Per-slot colours; slots not listed use Color. */
+	UPROPERTY(EditAnywhere)
+	TArray<FHorizonSlotColor> SlotColors;
+
+	/** 0 = used by every variant, n = only by visual variant n (see AssetVariants). */
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 0))
+	int32 Variant = 0;
 };
 
 USTRUCT()
@@ -95,8 +116,17 @@ struct FHorizonResourceNodeDef
 	UPROPERTY(EditAnywhere)
 	FVector2D SpawnHeightRange = FVector2D(80.f, 5000.f);
 
+	/** Primitive composition used when the authored meshes are not imported. */
 	UPROPERTY(EditAnywhere)
 	TArray<FHorizonMeshPart> Parts;
+
+	/** Authored meshes (Tools/Blender → /Game/Horizon/Meshes). Preferred when all of them load. */
+	UPROPERTY(EditAnywhere)
+	TArray<FHorizonMeshPart> AssetParts;
+
+	/** Number of visual variants among AssetParts; each node picks one from its stable id. */
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 1))
+	int32 AssetVariants = 1;
 };
 
 USTRUCT()
@@ -115,6 +145,9 @@ struct FHorizonBuildableDef
 
 	UPROPERTY(EditAnywhere)
 	TArray<FHorizonMeshPart> Parts;
+
+	UPROPERTY(EditAnywhere)
+	TArray<FHorizonMeshPart> AssetParts;
 
 	/** Half size of the placement footprint box (local space, pivot at ground center). */
 	UPROPERTY(EditAnywhere)

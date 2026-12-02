@@ -170,7 +170,8 @@ float AHorizonIsland::SampleHeight(int32 InSeed, const FVector2D& P)
 		Land = FMath::Max(Land, (1.f - FMath::SmoothStep(0.25f, 1.f, float(FVector2D::Distance(P, C)) / Radius)) * 0.86f);
 	}
 
-	const float Base = FMath::Lerp(-750.f, 230.f, Land);
+	// Deep sea → shallow sandy lagoon shelf (~1 m deep) → beach: the bright turquoise ring of the reference.
+	const float Base = -750.f + 640.f * FMath::SmoothStep(0.f, 0.32f, Land) + 340.f * FMath::SmoothStep(0.38f, 0.8f, Land);
 	const float Hills = FMath::Max(0.f, Fbm(InSeed + 17, P * 0.00042f, 4) + 0.15f) * 800.f * Land * Land;
 
 	// Elongated cliff massif reaching the coast, terraced into stylized steps (grassy tops, faceted rock faces).
@@ -426,15 +427,23 @@ void AHorizonIsland::BuildGroundCover()
 				{
 					continue;
 				}
-				Instances.Emplace(FRotator(0.f, Rng.FRandRange(0.f, 360.f), 0.f), FVector(P, Height - 2.f),
-					FVector(Rng.FRandRange(Entry.ScaleRange.X, Entry.ScaleRange.Y)));
+				const float Tilt = Entry.MaxTiltDegrees;
+				Instances.Emplace(FRotator(Rng.FRandRange(-Tilt, Tilt), Rng.FRandRange(0.f, 360.f), Rng.FRandRange(-Tilt, Tilt)),
+					FVector(P, Height + Entry.ZOffset), FVector(Rng.FRandRange(Entry.ScaleRange.X, Entry.ScaleRange.Y)));
 			}
 		}
 
 		UHierarchicalInstancedStaticMeshComponent* Cover = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
 		Cover->SetupAttachment(Terrain);
 		Cover->SetStaticMesh(Mesh);
-		Cover->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		if (Entry.bCollision)
+		{
+			Cover->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+		}
+		else
+		{
+			Cover->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
 		Cover->SetCastShadow(Entry.bCastShadow);
 		Cover->SetCullDistances(int32(Entry.CullDistance * 0.75f), int32(Entry.CullDistance));
 		Cover->bAffectDistanceFieldLighting = false;

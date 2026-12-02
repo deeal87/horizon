@@ -18,6 +18,10 @@ Die Low-Poly-Assets (Palmen, Laubbäume, Felsen, Büsche, Schilf, Gras, Blumen, 
 blender --background --python Tools/Blender/build_assets.py
 ```
    Optional mit Kontaktbogen zur Kontrolle: `-- --preview Art/Preview`; einzelne Assets: `-- --only SM_Palm_A SM_Hut_A`.
+   Stil-Kontrolle als komplette Insel-Szene (Cycles, ca. 1 Min. auf der CPU):
+```bash
+blender --background --python Tools/Blender/render_lookdev.py -- --out lookdev.png
+```
 2. In Unreal: *Tools → Execute Python Script* → `Tools/Unreal/import_horizon_assets.py` (importiert nach `/Game/Horizon/Meshes`, mit Kollision, Vertexfarben und LODs).
 3. `Tools/Unreal/create_horizon_materials.py` ausführen (Stylized, Foliage mit Wind, Wasser).
 4. Starten: Ressourcen, Gebäude und Bodenbewuchs nutzen automatisch die neuen Meshes. Fehlen sie, laufen die Platzhalter aus Grundformen weiter.

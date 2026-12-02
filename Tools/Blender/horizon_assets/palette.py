@@ -5,24 +5,26 @@ Pure Python on purpose: Tools/Content/generate_game_data.py imports it without B
 
 SLOT_COLORS = {
     "Bark": "8A5A34",
-    "Leaf": "4FAE3A",
+    "Leaf": "5DB83C",
     "Nut": "7A5A2E",
-    "Rock": "8A8580",
+    "Rock": "8C7A6E",
     "Moss": "5E9E3A",
     "Berry": "D0436B",
     "Reed": "9DBE55",
     "Cattail": "6B4426",
-    "Grass": "6DB33F",
+    "Grass": "7DC447",
     "Stem": "4E9A35",
     "Petal": "F4D35E",
     "Center": "E07A2E",
     "Wood": "B9824C",
     "WoodDark": "7A4E2A",
-    "Straw": "E2B45A",
+    "Straw": "EDBE5E",
     "Stone": "8F8A84",
     "Flame": "FF8A2A",
     "FlameCore": "FFE07A",
     "Glow": "FFE9A8",
+    "Metal": "5C5852",
+    "Rope": "C9A46A",
 }
 
 

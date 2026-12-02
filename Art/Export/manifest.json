@@ -11,11 +11,11 @@
         "Nut"
       ],
       "size_cm": [
-        404.6,
-        427.1,
-        560.6
+        354.7,
+        385.9,
+        634.6
       ],
-      "triangles": 856,
+      "triangles": 1084,
       "collision_pieces": 1
     },
     {
@@ -28,11 +28,11 @@
         "Nut"
       ],
       "size_cm": [
-        443.0,
-        402.9,
-        627.8
+        400.3,
+        374.3,
+        741.7
       ],
-      "triangles": 912,
+      "triangles": 1164,
       "collision_pieces": 1
     },
     {
@@ -44,11 +44,11 @@
         "Leaf"
       ],
       "size_cm": [
-        345.6,
-        359.7,
-        494.9
+        318.5,
+        315.2,
+        493.0
       ],
-      "triangles": 222,
+      "triangles": 238,
       "collision_pieces": 1
     },
     {
@@ -60,11 +60,11 @@
         "Leaf"
       ],
       "size_cm": [
-        367.9,
-        328.2,
-        463.5
+        298.0,
+        332.1,
+        451.6
       ],
-      "triangles": 222,
+      "triangles": 240,
       "collision_pieces": 1
     },
     {
@@ -73,14 +73,14 @@
       "category": "nature",
       "slots": [
         "Rock",
-        "Moss"
+        "Grass"
       ],
       "size_cm": [
-        224.9,
-        156.0,
-        99.3
+        107.8,
+        136.7,
+        106.7
       ],
-      "triangles": 100,
+      "triangles": 248,
       "collision_pieces": 1
     },
     {
@@ -89,14 +89,14 @@
       "category": "nature",
       "slots": [
         "Rock",
-        "Moss"
+        "Grass"
       ],
       "size_cm": [
-        251.7,
-        180.8,
-        51.5
+        223.8,
+        121.6,
+        64.3
       ],
-      "triangles": 80,
+      "triangles": 338,
       "collision_pieces": 1
     },
     {
@@ -105,14 +105,76 @@
       "category": "nature",
       "slots": [
         "Rock",
-        "Moss"
+        "Grass"
       ],
       "size_cm": [
-        168.6,
-        125.8,
-        173.1
+        112.9,
+        137.0,
+        124.9
       ],
-      "triangles": 100,
+      "triangles": 354,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_RockCluster_A",
+      "file": "SM_RockCluster_A.fbx",
+      "category": "nature",
+      "slots": [
+        "Rock",
+        "Grass"
+      ],
+      "size_cm": [
+        365.1,
+        329.7,
+        242.5
+      ],
+      "triangles": 382,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_RockSmall_A",
+      "file": "SM_RockSmall_A.fbx",
+      "category": "nature",
+      "slots": [
+        "Rock",
+        "Grass"
+      ],
+      "size_cm": [
+        59.2,
+        42.8,
+        28.9
+      ],
+      "triangles": 18,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Fern_A",
+      "file": "SM_Fern_A.fbx",
+      "category": "nature",
+      "slots": [
+        "Leaf"
+      ],
+      "size_cm": [
+        136.3,
+        168.1,
+        55.7
+      ],
+      "triangles": 768,
+      "collision_pieces": 1
+    },
+    {
+      "name": "SM_Fern_B",
+      "file": "SM_Fern_B.fbx",
+      "category": "nature",
+      "slots": [
+        "Leaf"
+      ],
+      "size_cm": [
+        96.4,
+        107.0,
+        43.7
+      ],
+      "triangles": 576,
       "collision_pieces": 1
     },
     {
@@ -124,11 +186,11 @@
         "Berry"
       ],
       "size_cm": [
-        128.1,
-        124.5,
-        104.3
+        115.0,
+        129.3,
+        52.2
       ],
-      "triangles": 260,
+      "triangles": 904,
       "collision_pieces": 1
     },
     {
@@ -140,11 +202,11 @@
         "Cattail"
       ],
       "size_cm": [
-        80.1,
-        89.1,
-        152.0
+        90.1,
+        102.8,
+        157.0
       ],
-      "triangles": 280,
+      "triangles": 364,
       "collision_pieces": 1
     },
     {
@@ -155,11 +217,11 @@
         "Grass"
       ],
       "size_cm": [
-        39.8,
-        47.4,
-        39.3
+        53.8,
+        48.9,
+        42.9
       ],
-      "triangles": 108,
+      "triangles": 216,
       "collision_pieces": 0
     },
     {
@@ -170,11 +232,11 @@
         "Grass"
       ],
       "size_cm": [
-        32.1,
-        28.9,
-        29.0
+        37.7,
+        43.1,
+        30.0
       ],
-      "triangles": 168,
+      "triangles": 288,
       "collision_pieces": 0
     },
     {
@@ -187,11 +249,11 @@
         "Center"
       ],
       "size_cm": [
-        23.2,
-        14.3,
+        25.2,
+        14.6,
         36.7
       ],
-      "triangles": 200,
+      "triangles": 240,
       "collision_pieces": 0
     },
     {
@@ -202,15 +264,33 @@
         "Wood",
         "WoodDark",
         "Straw",
-        "Stone"
+        "Stone",
+        "Metal",
+        "Rope"
       ],
       "size_cm": [
-        550.0,
-        550.3,
-        533.7
+        604.5,
+        420.0,
+        497.3
       ],
-      "triangles": 6432,
+      "triangles": 8224,
       "collision_pieces": 9
+    },
+    {
+      "name": "SM_Barrel_A",
+      "file": "SM_Barrel_A.fbx",
+      "category": "building",
+      "slots": [
+        "Wood",
+        "Metal"
+      ],
+      "size_cm": [
+        59.9,
+        63.0,
+        80.0
+      ],
+      "triangles": 180,
+      "collision_pieces": 1
     },
     {
       "name": "SM_Floor_A",
@@ -237,11 +317,11 @@
         "WoodDark"
       ],
       "size_cm": [
-        330.0,
-        24.0,
-        265.0
+        320.0,
+        23.0,
+        255.0
       ],
-      "triangles": 528,
+      "triangles": 748,
       "collision_pieces": 1
     },
     {

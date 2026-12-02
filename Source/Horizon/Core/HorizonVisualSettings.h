@@ -46,6 +46,18 @@ struct FHorizonGroundCover
 
 	UPROPERTY(EditAnywhere)
 	bool bCastShadow = false;
+
+	/** Blocks movement (decorative boulders) instead of being purely visual. */
+	UPROPERTY(EditAnywhere)
+	bool bCollision = false;
+
+	/** Random pitch/roll for natural rock placement. */
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 0, ClampMax = 45))
+	float MaxTiltDegrees = 0.f;
+
+	/** Vertical offset in cm (negative sinks rocks into sand or water). */
+	UPROPERTY(EditAnywhere)
+	float ZOffset = -2.f;
 };
 
 /**

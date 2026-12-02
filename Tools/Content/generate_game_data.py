@@ -248,16 +248,26 @@ BUILDABLES = [
     ("Build.Workbench", "Workbench", "Werkbank", [(WOODI, 8), (STONEI, 3)], workbench(), (100, 50, 60), 50, 20, "SM_Workbench_A"),
     ("Build.Campfire", "Campfire", "Lagerfeuer", [(WOODI, 3), (STONEI, 3)], campfire(), (64, 64, 30), 50, 20, "SM_Campfire_A"),
     ("Build.Lantern", "Lantern", "Laterne", [(WOODI, 2), (FIBERI, 1)], lantern(), (30, 20, 115), 50, 35, "SM_Lantern_A"),
+    ("Build.Barrel", "Barrel", "Fass", [(WOODI, 3)], [part("cyl", (0, 0, 40), (60, 60, 80), WOOD)], (32, 32, 42), 50, 30, "SM_Barrel_A"),
 ]
 
-# Instanced ground cover: mesh, density per m², scale, colour overrides, noise threshold
+# Instanced ground cover and decoration (densities per m² at Epic foliage quality)
+GRASS = dict(height=(130, 2600), slope=30, cull=4500)
+ROCKS_IN_WATER = dict(height=(-260, 30), slope=60, collision=True, tilt=15, z=-35, shadow=True, threshold=-1.0, cull=25000)
 GROUND_COVER = [
-    ("SM_GrassTuft_A", 1.6, (0.8, 1.4), {"Grass": "6DB33F"}, -0.35),
-    ("SM_GrassTuft_B", 1.1, (0.9, 1.5), {"Grass": "86C24A"}, -0.1),
-    ("SM_GrassTuft_A", 0.5, (0.7, 1.1), {"Grass": "4E9A35"}, 0.15),
-    ("SM_Flower_A", 0.1, (0.9, 1.3), {"Petal": "F4D35E"}, 0.1),
-    ("SM_Flower_A", 0.07, (0.9, 1.2), {"Petal": "F7F3EA", "Center": "F2B33D"}, 0.2),
-    ("SM_Flower_A", 0.05, (0.9, 1.2), {"Petal": "E86FA0"}, 0.3),
+    dict(mesh="SM_GrassTuft_A", density=1.6, scale=(0.8, 1.4), colors={"Grass": "7DC447"}, threshold=-0.35, **GRASS),
+    dict(mesh="SM_GrassTuft_B", density=1.1, scale=(0.9, 1.5), colors={"Grass": "9BD159"}, threshold=-0.1, **GRASS),
+    dict(mesh="SM_GrassTuft_A", density=0.5, scale=(0.7, 1.1), colors={"Grass": "5EA83A"}, threshold=0.15, **GRASS),
+    dict(mesh="SM_Fern_A", density=0.05, scale=(0.9, 1.5), threshold=0.0, shadow=True, height=(140, 2200), slope=28, cull=9000),
+    dict(mesh="SM_Fern_B", density=0.07, scale=(0.8, 1.4), threshold=-0.2, shadow=True, height=(140, 2200), slope=28, cull=8000),
+    dict(mesh="SM_Flower_A", density=0.1, scale=(0.9, 1.3), colors={"Petal": "F4D35E"}, threshold=0.1, height=(140, 2400), slope=30, cull=3500),
+    dict(mesh="SM_Flower_A", density=0.07, scale=(0.9, 1.2), colors={"Petal": "F7F3EA", "Center": "F2B33D"}, threshold=0.2, height=(140, 2400), slope=30, cull=3500),
+    dict(mesh="SM_Flower_A", density=0.05, scale=(0.9, 1.2), colors={"Petal": "E86FA0"}, threshold=0.3, height=(140, 2400), slope=30, cull=3500),
+    dict(mesh="SM_Rock_A", density=0.006, scale=(0.6, 1.6), **ROCKS_IN_WATER),
+    dict(mesh="SM_Rock_C", density=0.004, scale=(0.6, 1.4), **ROCKS_IN_WATER),
+    dict(mesh="SM_RockSmall_A", density=0.02, scale=(0.6, 1.8), **ROCKS_IN_WATER),
+    dict(mesh="SM_RockCluster_A", density=0.0012, scale=(0.7, 1.4), height=(10, 900), slope=45, collision=True, tilt=8, z=-40,
+         shadow=True, threshold=0.1, cull=40000),
 ]
 
 STARTING_ITEMS = [(WOODI, 5), (STONEI, 2)]
@@ -299,10 +309,13 @@ def visual_section():
         f"WaterMaterial={MATERIAL_DIR}/M_HorizonWater.M_HorizonWater",
     ]
     slots = manifest_slots()
-    for mesh, density, scale_range, overrides, threshold in GROUND_COVER:
-        lines.append(f'+GroundCover=(Mesh="{MESH_DIR}/{mesh}.{mesh}",SlotColors={slot_colors(slots[mesh], overrides)},'
-                     f"Density={density},ScaleRange=(X={scale_range[0]},Y={scale_range[1]}),HeightRange=(X=130,Y=2600),"
-                     f"MaxSlopeDegrees=30,NoiseScale=0.0011,NoiseThreshold={threshold},CullDistance={4500 if 'Grass' in mesh else 3500})")
+    for c in GROUND_COVER:
+        mesh = c["mesh"]
+        lines.append(f'+GroundCover=(Mesh="{MESH_DIR}/{mesh}.{mesh}",SlotColors={slot_colors(slots[mesh], c.get("colors"))},'
+                     f'Density={c["density"]},ScaleRange=(X={c["scale"][0]},Y={c["scale"][1]}),'
+                     f'HeightRange=(X={c["height"][0]},Y={c["height"][1]}),MaxSlopeDegrees={c["slope"]},NoiseScale=0.0011,'
+                     f'NoiseThreshold={c["threshold"]},CullDistance={c["cull"]},bCastShadow={c.get("shadow", False)},'
+                     f'bCollision={c.get("collision", False)},MaxTiltDegrees={c.get("tilt", 0)},ZOffset={c.get("z", -2)})')
     return "\r\n".join(lines) + "\r\n"
 
 

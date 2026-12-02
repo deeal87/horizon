@@ -94,6 +94,14 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Materials")
 	TArray<FName> FoliageSlots = {TEXT("Leaf"), TEXT("Grass"), TEXT("Reed"), TEXT("Stem"), TEXT("Petal")};
 
+	/** Self-lit variant (vector "Color", scalar "Glow") for lantern glass and flames. */
+	UPROPERTY(Config, EditAnywhere, Category = "Materials")
+	TSoftObjectPtr<UMaterialInterface> EmissiveMaterial;
+
+	/** Material slot names rendered with EmissiveMaterial. */
+	UPROPERTY(Config, EditAnywhere, Category = "Materials")
+	TArray<FName> EmissiveSlots = {TEXT("Glow"), TEXT("Flame"), TEXT("FlameCore")};
+
 	// ------------------------------------------------------------ Ground cover
 	UPROPERTY(Config, EditAnywhere, Category = "Ground Cover")
 	TArray<FHorizonGroundCover> GroundCover;
@@ -122,6 +130,16 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Light") bool bVolumetricClouds = true;
 	UPROPERTY(Config, EditAnywhere, Category = "Light") float FogDensity = 0.004f;
 	UPROPERTY(Config, EditAnywhere, Category = "Light") FLinearColor FogColor;
+
+	// ------------------------------------------------------------ Day / night (driven by AHorizonGameState time)
+	/** Sun tint near the horizon (sunrise/sunset); the atmosphere adds its own scattering on top. */
+	UPROPERTY(Config, EditAnywhere, Category = "Night") FLinearColor SunsetColor = FLinearColor(1.f, 0.62f, 0.36f);
+	UPROPERTY(Config, EditAnywhere, Category = "Night") float MoonIntensity = 0.9f;
+	UPROPERTY(Config, EditAnywhere, Category = "Night") FLinearColor MoonColor = FLinearColor(0.62f, 0.72f, 1.f);
+	UPROPERTY(Config, EditAnywhere, Category = "Night") float NightSkyLightIntensity = 0.45f;
+	UPROPERTY(Config, EditAnywhere, Category = "Night") FLinearColor NightFogColor = FLinearColor(0.08f, 0.12f, 0.24f);
+	/** Cozy, readable nights: extra exposure instead of pitch black. */
+	UPROPERTY(Config, EditAnywhere, Category = "Night") float NightExposureBias = 1.1f;
 
 	// ------------------------------------------------------------ Post
 	UPROPERTY(Config, EditAnywhere, Category = "Post", meta = (ClampMin = 0, ClampMax = 2)) float Saturation = 1.06f;

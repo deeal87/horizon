@@ -3,7 +3,7 @@
 Run once in Unreal Editor 5.8: Tools → Execute Python Script → this file
 (or Output Log → Cmd → `py "<Projekt>/Tools/Unreal/create_horizon_materials.py"`).
 Re-running overwrites the assets. The game picks them up automatically via
-Project Settings → Horizon Look (SurfaceMaterial / FoliageMaterial / WaterMaterial); without them it falls back to engine materials.
+Project Settings → Horizon Look (SurfaceMaterial / FoliageMaterial / EmissiveMaterial / WaterMaterial); without them it falls back to engine materials.
 """
 import unreal
 
@@ -96,6 +96,32 @@ def stylized_foliage():
     stylized("M_HorizonFoliage", foliage=True)
 
 
+def emissive():
+    """Glowing slots (lantern glass, flames): emissive = Color × vertex colour × Glow with a soft candle flicker."""
+    mat = new_material("M_HorizonEmissive")
+    color = vector(mat, "Color", (1.0, 0.7, 0.35), -900, 0)
+    vertex = node(mat, unreal.MaterialExpressionVertexColor, -900, 150)
+    tint = node(mat, unreal.MaterialExpressionMultiply, -650, 50)
+    link(color, tint, "A")
+    link(vertex, tint, "B")
+    sine = node(mat, unreal.MaterialExpressionSine, -900, 350, period=0.9)
+    link(node(mat, unreal.MaterialExpressionTime, -1100, 350), sine, "Input")
+    wobble = node(mat, unreal.MaterialExpressionMultiply, -700, 350, const_b=0.12)
+    link(sine, wobble, "A")
+    flicker = node(mat, unreal.MaterialExpressionAdd, -550, 350, const_b=0.88)
+    link(wobble, flicker, "A")
+    glow = node(mat, unreal.MaterialExpressionMultiply, -400, 250)
+    link(scalar(mat, "Glow", 8.0, -700, 250), glow, "A")
+    link(flicker, glow, "B")
+    emission = node(mat, unreal.MaterialExpressionMultiply, -250, 100)
+    link(tint, emission, "A")
+    link(glow, emission, "B")
+    MEL.connect_material_property(tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    MEL.connect_material_property(emission, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    MEL.connect_material_property(node(mat, unreal.MaterialExpressionConstant, -250, 300, r=0.6), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    finish(mat)
+
+
 def depth_water():
     """Translucent water: lagoon → deep color by scene depth, white foam where it meets terrain/props."""
     mat = new_material("M_HorizonWater")
@@ -147,4 +173,5 @@ def depth_water():
 
 stylized_surface()
 stylized_foliage()
+emissive()
 depth_water()

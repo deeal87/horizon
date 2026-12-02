@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericPlatformMisc.h"
 #include "Interaction/HorizonInteractable.h"
+#include "Inventory/HorizonEconomy.h"
 #include "Inventory/HorizonInventoryComponent.h"
 #include "Player/HorizonPlayerController.h"
 #include "SaveSystem/HorizonSaveSubsystem.h"
@@ -129,7 +130,7 @@ namespace
 							TArray<FString> Parts;
 							for (const FHorizonItemStack& Cost : D->Cost)
 							{
-								Parts.Add(FString::Printf(TEXT("%s %d/%d"), *UHorizonGameData::Get().GetItemName(Cost.ItemId).ToString(), C->GetInventory()->GetCount(Cost.ItemId), Cost.Count));
+								Parts.Add(FString::Printf(TEXT("%s %d/%d"), *UHorizonGameData::Get().GetItemName(Cost.ItemId).ToString(), HorizonEconomy::CountAvailable(C, Cost.ItemId), Cost.Count));
 							}
 							return FText::FromString(FString::Join(Parts, TEXT("  ·  ")));
 						})
@@ -210,7 +211,10 @@ namespace
 						{
 							return FText::GetEmpty();
 						}
-						return FText::Format(LOCTEXT("WorldInfo", "{0}  ·  {1} Spieler"), FText::FromString(GS->GetWorldName()), GS->PlayerArray.Num());
+						const float Hours = GS->GetTimeOfDay();
+						const int32 Minutes = FMath::FloorToInt32(Hours * 60.f);
+						return FText::Format(LOCTEXT("WorldInfo", "{0}  ·  {1} Spieler  ·  {2}"), FText::FromString(GS->GetWorldName()), GS->PlayerArray.Num(),
+							FText::FromString(FString::Printf(TEXT("%s %02d:%02d"), GS->GetDaylight() > 0.5f ? TEXT("Tag") : TEXT("Nacht"), Minutes / 60 % 24, Minutes % 60)));
 					}))
 			]
 			// Inventory
@@ -223,6 +227,7 @@ namespace
 				SNew(SHorizontalBox)
 				.Visibility_Lambda([Ctx] { return Ctx.IsBuilding() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
 				+ SHorizontalBox::Slot().AutoWidth()[KeyHint(LOCTEXT("KBuild", "B"), LOCTEXT("Build", "Bauen"))]
+				+ SHorizontalBox::Slot().AutoWidth()[KeyHint(LOCTEXT("KCraft", "C"), LOCTEXT("Craft", "Herstellen"))]
 				+ SHorizontalBox::Slot().AutoWidth()[KeyHint(LOCTEXT("KShift", "Shift"), LOCTEXT("Sprint", "Sprinten"))]
 				+ SHorizontalBox::Slot().AutoWidth()[KeyHint(LOCTEXT("KV", "V"), LOCTEXT("Wave", "Winken"))]
 				+ SHorizontalBox::Slot().AutoWidth()[KeyHint(LOCTEXT("KEsc", "Esc"), LOCTEXT("Menu", "Menü"))]

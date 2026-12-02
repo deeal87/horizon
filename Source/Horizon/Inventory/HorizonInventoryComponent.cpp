@@ -35,7 +35,8 @@ void UHorizonInventoryComponent::OnRegister()
 void UHorizonInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	DOREPLIFETIME_CONDITION(UHorizonInventoryComponent, Items, COND_OwnerOnly);
+	// Everyone: coop players may see each other's pouches, and the settlement storage lives on the GameState.
+	DOREPLIFETIME(UHorizonInventoryComponent, Items);
 }
 
 bool UHorizonInventoryComponent::HasAuthority() const

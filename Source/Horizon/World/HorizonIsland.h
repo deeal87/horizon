@@ -67,6 +67,9 @@ private:
 	void BuildGroundCover();
 	void BuildEnvironment();
 
+	/** Sun, moon, sky light, fog and exposure from the replicated time of day. Inactive without AHorizonGameState (menu). */
+	void UpdateDayCycle();
+
 	/** Height of the rendered terrain mesh (exact triangle interpolation of the grid). */
 	float MeshHeight(const FVector2D& P) const;
 
@@ -83,6 +86,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDirectionalLightComponent> Sun;
+
+	/** Second atmosphere light; only one of sun/moon is visible at a time, so one shadow-casting light is active. */
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDirectionalLightComponent> Moon;
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USkyAtmosphereComponent> Atmosphere;
@@ -104,6 +111,11 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> GroundCover;
+
+	FTimerHandle DayCycleTimer;
+
+	/** Per-seed variation of the sun's compass heading. */
+	float SunYawOffset = 0.f;
 
 	/** Terrain grid heights (GridResolution²), kept for ground-cover placement. */
 	TArray<float> Heights;

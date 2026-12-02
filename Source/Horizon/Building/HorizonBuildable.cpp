@@ -1,7 +1,10 @@
 // HORIZON – Islands of Tomorrow
 #include "Building/HorizonBuildable.h"
 
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "GameFramework/Pawn.h"
+#include "Player/HorizonPlayerController.h"
 #include "Core/HorizonGameData.h"
 #include "Core/HorizonGameState.h"
 #include "World/HorizonIsland.h"
@@ -73,9 +76,59 @@ void AHorizonBuildable::ClearGroundCover() const
 
 void AHorizonBuildable::RebuildVisuals()
 {
-	if (const FHorizonBuildableDef* Def = GetDef())
+	const FHorizonBuildableDef* Def = GetDef();
+	if (!Def)
 	{
-		HorizonVisuals::BuildParts(this, Root, HorizonVisuals::SelectParts(Def->AssetParts, Def->Parts), Parts);
+		return;
+	}
+	HorizonVisuals::BuildParts(this, Root, HorizonVisuals::SelectParts(Def->AssetParts, Def->Parts), Parts);
+	if (Def->LightIntensity > 0.f && !Light && GetNetMode() != NM_DedicatedServer)
+	{
+		Light = NewObject<UPointLightComponent>(this);
+		Light->SetupAttachment(Root);
+		Light->SetRelativeLocation(Def->LightOffset);
+		Light->SetIntensityUnits(ELightUnits::Candelas);
+		Light->SetIntensity(Def->LightIntensity);
+		Light->SetLightColor(Def->LightColor);
+		Light->SetAttenuationRadius(Def->LightRadius);
+		Light->SetCastShadows(false); // many small lights stay cheap
+		Light->RegisterComponent();
+	}
+}
+
+FText AHorizonBuildable::GetInteractionText() const
+{
+	const FHorizonBuildableDef* Def = GetDef();
+	if (!Def)
+	{
+		return FText::GetEmpty();
+	}
+	return Def->Use == EHorizonBuildableUse::Storage
+		? FText::Format(NSLOCTEXT("HorizonBuild", "OpenStorage", "{0} öffnen"), Def->DisplayName)
+		: FText::Format(NSLOCTEXT("HorizonBuild", "UseStation", "{0} benutzen"), Def->DisplayName);
+}
+
+bool AHorizonBuildable::CanInteract(const APawn*) const
+{
+	const FHorizonBuildableDef* Def = GetDef();
+	return Def && Def->Use != EHorizonBuildableUse::None;
+}
+
+void AHorizonBuildable::InteractLocal(APawn* Instigator)
+{
+	const FHorizonBuildableDef* Def = GetDef();
+	AHorizonPlayerController* PC = Instigator ? Cast<AHorizonPlayerController>(Instigator->GetController()) : nullptr;
+	if (!Def || !PC)
+	{
+		return;
+	}
+	if (Def->Use == EHorizonBuildableUse::Crafting)
+	{
+		PC->OpenCrafting(this);
+	}
+	else if (Def->Use == EHorizonBuildableUse::Storage)
+	{
+		PC->OpenStorage(this);
 	}
 }
 

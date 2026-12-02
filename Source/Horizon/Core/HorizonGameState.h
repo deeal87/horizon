@@ -5,6 +5,7 @@
 #include "HorizonGameState.generated.h"
 
 class AHorizonIsland;
+class UHorizonInventoryComponent;
 
 USTRUCT()
 struct FHorizonReplicatedWorld
@@ -25,6 +26,8 @@ class HORIZON_API AHorizonGameState : public AGameStateBase
 	GENERATED_BODY()
 
 public:
+	AHorizonGameState();
+
 	/** Server: sets world identity and builds the local island immediately. */
 	void SetWorld(int32 Seed, const FString& Name);
 
@@ -34,6 +37,18 @@ public:
 	int32 GetWorldSeed() const { return World.Seed; }
 
 	FOnHorizonWorldReady OnWorldReady;
+
+	/** Shared settlement storage (Lagerkiste), saved with the world. */
+	UHorizonInventoryComponent* GetStorage() const { return SettlementStorage; }
+
+	/** In-game hour 0..24, identical on every machine (derived from the replicated server clock). */
+	float GetTimeOfDay() const;
+
+	/** 0 at night … 1 at full day. */
+	float GetDaylight() const;
+
+	/** Server. */
+	void SetTimeOfDay(float Hours);
 
 protected:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -49,4 +64,13 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<AHorizonIsland> Island;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UHorizonInventoryComponent> SettlementStorage;
+
+	UPROPERTY(Replicated)
+	float TimeBaseHours = 9.f;
+
+	UPROPERTY(Replicated)
+	double TimeBaseServerSeconds = 0.0;
 };

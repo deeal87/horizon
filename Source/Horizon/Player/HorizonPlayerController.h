@@ -3,6 +3,7 @@
 
 #include "GameFramework/PlayerController.h"
 #include "Character/HorizonAppearance.h"
+#include "GameplayTagContainer.h"
 #include "HorizonPlayerController.generated.h"
 
 class UHorizonInputSet;
@@ -31,6 +32,20 @@ public:
 
 	void TogglePauseMenu();
 
+	/** Opens the crafting screen; Station = the workbench used, nullptr = hand crafting. */
+	void OpenCrafting(AActor* Station);
+	void OpenStorage(AActor* StorageActor);
+
+	/** Server: crafts up to Count times (stops when resources run out). */
+	UFUNCTION(Server, Reliable)
+	void ServerCraft(FGameplayTag RecipeId, int32 Count, AActor* Station);
+
+	/** Server: moves items between the pouch and the settlement storage at a storage building. */
+	UFUNCTION(Server, Reliable)
+	void ServerTransfer(FGameplayTag ItemId, int32 Count, bool bToStorage, AActor* StorageActor);
+
+	static constexpr float StationRange = 600.f;
+
 protected:
 	/** Runs on the owning machine once the local player is attached (client and host). */
 	virtual void ReceivedPlayer() override;
@@ -39,6 +54,9 @@ protected:
 private:
 	UFUNCTION(Server, Reliable, WithValidation)
 	void ServerSubmitProfile(const FHorizonAppearance& Appearance);
+
+	void OpenHandCrafting() { OpenCrafting(nullptr); }
+	bool IsNearStation(const AActor* Station, const FGameplayTag& BuildableId) const;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UHorizonInputSet> InputSet;

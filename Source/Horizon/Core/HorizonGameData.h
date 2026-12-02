@@ -36,6 +36,41 @@ struct FHorizonItemDef
 	/** UI swatch until icon textures exist. */
 	UPROPERTY(EditAnywhere)
 	FLinearColor IconColor = FLinearColor::White;
+
+	/** Tools: extra yield per hit on resource nodes whose id matches this tag (e.g. Node.Tree). */
+	UPROPERTY(EditAnywhere, meta = (Categories = "Node"))
+	FGameplayTag BoostsNodes;
+
+	UPROPERTY(EditAnywhere, meta = (ClampMin = 0))
+	int32 BonusYield = 0;
+};
+
+/** Converts inputs into an output, optionally only at a station building (e.g. the workbench). */
+USTRUCT()
+struct FHorizonRecipeDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, meta = (Categories = "Recipe"))
+	FGameplayTag Id;
+
+	UPROPERTY(EditAnywhere)
+	TArray<FHorizonItemStack> Inputs;
+
+	UPROPERTY(EditAnywhere)
+	FHorizonItemStack Output;
+
+	/** Empty = craftable anywhere (by hand). */
+	UPROPERTY(EditAnywhere, meta = (Categories = "Build"))
+	FGameplayTag Station;
+};
+
+UENUM()
+enum class EHorizonBuildableUse : uint8
+{
+	None,
+	Crafting,
+	Storage,
 };
 
 /** Colour for one named material slot of an authored mesh (slot names come from Tools/Blender). */
@@ -158,6 +193,23 @@ struct FHorizonBuildableDef
 
 	UPROPERTY(EditAnywhere, meta = (ClampMin = 0, ClampMax = 60))
 	float MaxSlopeDegrees = 30.f;
+
+	/** What interacting with the placed building does (open crafting or the settlement storage). */
+	UPROPERTY(EditAnywhere)
+	EHorizonBuildableUse Use = EHorizonBuildableUse::None;
+
+	/** Optional light (lanterns, campfire): intensity in candela, 0 = none. */
+	UPROPERTY(EditAnywhere)
+	float LightIntensity = 0.f;
+
+	UPROPERTY(EditAnywhere)
+	FLinearColor LightColor = FLinearColor(1.f, 0.75f, 0.4f);
+
+	UPROPERTY(EditAnywhere)
+	FVector LightOffset = FVector(0.f, 0.f, 100.f);
+
+	UPROPERTY(EditAnywhere)
+	float LightRadius = 900.f;
 };
 
 /**
@@ -175,6 +227,7 @@ public:
 	const FHorizonItemDef* FindItem(const FGameplayTag& Id) const { return Items.FindByPredicate([&](const auto& D) { return D.Id == Id; }); }
 	const FHorizonResourceNodeDef* FindNode(const FGameplayTag& Id) const { return ResourceNodes.FindByPredicate([&](const auto& D) { return D.Id == Id; }); }
 	const FHorizonBuildableDef* FindBuildable(const FGameplayTag& Id) const { return Buildables.FindByPredicate([&](const auto& D) { return D.Id == Id; }); }
+	const FHorizonRecipeDef* FindRecipe(const FGameplayTag& Id) const { return Recipes.FindByPredicate([&](const auto& D) { return D.Id == Id; }); }
 
 	FText GetItemName(const FGameplayTag& Id) const;
 
@@ -200,6 +253,16 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Content")
 	TArray<FHorizonBuildableDef> Buildables;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Content")
+	TArray<FHorizonRecipeDef> Recipes;
+
+	/** Real minutes per in-game day; 0 freezes time at StartHour. */
+	UPROPERTY(Config, EditAnywhere, Category = "World", meta = (ClampMin = 0))
+	float DayLengthMinutes = 24.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "World", meta = (ClampMin = 0, ClampMax = 24))
+	float StartHour = 9.f;
 
 	/** Items granted to a player entering a world for the first time. */
 	UPROPERTY(Config, EditAnywhere, Category = "Content")

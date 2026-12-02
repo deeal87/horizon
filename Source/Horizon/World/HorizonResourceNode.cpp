@@ -3,6 +3,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Core/HorizonGameData.h"
+#include "Inventory/HorizonEconomy.h"
 #include "Inventory/HorizonInventoryComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "SaveSystem/HorizonWorldStateSubsystem.h"
@@ -73,7 +74,7 @@ void AHorizonResourceNode::Interact(APawn* Instigator)
 	{
 		return;
 	}
-	if (Inventory->AddItem(Def->YieldItem, Def->YieldPerHit) <= 0)
+	if (Inventory->AddItem(Def->YieldItem, Def->YieldPerHit + HorizonEconomy::ToolBonus(Instigator, NodeType)) <= 0)
 	{
 		return; // Inventory full: node keeps its resources.
 	}

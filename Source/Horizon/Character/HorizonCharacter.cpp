@@ -187,7 +187,17 @@ void AHorizonCharacter::UpdateFocus()
 
 void AHorizonCharacter::OnInteract()
 {
-	if (AActor* Target = FocusedActor.Get(); Target && !Build->IsBuildModeActive())
+	AActor* Target = FocusedActor.Get();
+	IHorizonInteractable* Interactable = AsInteractable(Target);
+	if (!Interactable || Build->IsBuildModeActive())
+	{
+		return;
+	}
+	if (Interactable->IsLocalInteraction())
+	{
+		Interactable->InteractLocal(this); // e.g. opens the workbench or storage screen
+	}
+	else
 	{
 		ServerInteract(Target);
 	}
@@ -199,7 +209,7 @@ void AHorizonCharacter::ServerInteract_Implementation(AActor* Target)
 	constexpr float MinInterval = 0.22f;
 	const float Now = GetWorld()->GetTimeSeconds();
 	IHorizonInteractable* Interactable = AsInteractable(Target);
-	if (!Interactable || Now - LastServerInteractTime < MinInterval)
+	if (!Interactable || Interactable->IsLocalInteraction() || Now - LastServerInteractTime < MinInterval)
 	{
 		return;
 	}

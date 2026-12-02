@@ -66,6 +66,8 @@ public:
 	UPROPERTY() TArray<FHorizonActorRecord> ActorStates;
 	UPROPERTY() TArray<FGuid> DestroyedActors;
 	UPROPERTY() TMap<FString, FHorizonPlayerRecord> Players;
+	UPROPERTY() TArray<FHorizonItemStack> SettlementStorage;
+	UPROPERTY() float TimeOfDayHours = -1.f; // < 0: new world, use HorizonGameData::StartHour
 };
 
 UCLASS()

@@ -64,7 +64,10 @@ void AHorizonGameMode::InitGameState()
 	{
 		return;
 	}
-	GetGameState<AHorizonGameState>()->SetWorld(WorldSave->Seed, WorldSave->WorldName);
+	AHorizonGameState* GS = GetGameState<AHorizonGameState>();
+	GS->SetWorld(WorldSave->Seed, WorldSave->WorldName);
+	GS->SetTimeOfDay(WorldSave->TimeOfDayHours >= 0.f ? WorldSave->TimeOfDayHours : UHorizonGameData::Get().StartHour);
+	GS->GetStorage()->FromStacks(WorldSave->SettlementStorage);
 	SpawnResourceNodes(WorldSave->Seed);
 	GetWorld()->GetSubsystem<UHorizonWorldStateSubsystem>()->Restore(*WorldSave);
 }
@@ -297,6 +300,11 @@ void AHorizonGameMode::SaveWorld(EHorizonSaveReason Reason, bool bBlocking)
 		State->Capture(*WorldSave);
 	}
 	CaptureAllPlayers();
+	if (const AHorizonGameState* GS = GetGameState<AHorizonGameState>())
+	{
+		WorldSave->SettlementStorage = GS->GetStorage()->ToStacks();
+		WorldSave->TimeOfDayHours = GS->GetTimeOfDay();
+	}
 
 	const double Now = FPlatformTime::Seconds();
 	WorldSave->PlayTimeSeconds += Now - PlayTimeAnchor;

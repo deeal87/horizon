@@ -11,6 +11,12 @@
 3. Editor startet mit `/Engine/Maps/Entry` → **Play** → Hauptmenü.
    Hinweis: Die Spielwelt (Insel, Licht, Wasser, Input, UI) wird vollständig zur Laufzeit erzeugt; es werden keine `.uasset`-Dateien benötigt.
 
+### Spielschleife (Vertical Slice)
+Sammeln (**E**: Holz, Stein, Fasern, Beeren) → **B** Werkbank bauen → an der Werkbank (**E**) Bretter und Steinwerkzeuge herstellen,
+Seil per Hand (**C**) → Plattformen, Wände, Hütte, Laternen. Die Lagerkiste (**E**) ist das gemeinsame Siedlungslager aller Spieler;
+Bauen und Herstellen nehmen fehlendes Material automatisch daraus. Steinaxt/-spitzhacke im Rucksack: +2 Ertrag pro Schlag.
+Ein Tag dauert 24 Minuten (*Horizon Game Data → DayLengthMinutes*, 0 = Zeit anhalten); Uhrzeit und Lager werden mitgespeichert.
+
 ## 3D-Assets aus Blender
 Die Low-Poly-Assets (Palmen, Laubbäume, Felsen, Büsche, Schilf, Gras, Blumen, Hütte, Boden, Wand, Kiste, Werkbank, Lagerfeuer, Laterne) entstehen vollständig per Skript.
 1. Nur bei Änderungen an den Assets neu erzeugen (Blender 4.2+ im PATH). Fertige Exporte liegen bereits in `Art/Export/`:
@@ -23,7 +29,7 @@ blender --background --python Tools/Blender/build_assets.py
 blender --background --python Tools/Blender/render_lookdev.py -- --out lookdev.png
 ```
 2. In Unreal: *Tools → Execute Python Script* → `Tools/Unreal/import_horizon_assets.py` (importiert nach `/Game/Horizon/Meshes`, mit Kollision, Vertexfarben und LODs).
-3. `Tools/Unreal/create_horizon_materials.py` ausführen (Stylized, Foliage mit Wind, Wasser).
+3. `Tools/Unreal/create_horizon_materials.py` ausführen (Stylized, Foliage mit Wind, Glühen für Laternen/Feuer, Wasser).
 4. Starten: Ressourcen, Gebäude und Bodenbewuchs nutzen automatisch die neuen Meshes. Fehlen sie, laufen die Platzhalter aus Grundformen weiter.
 5. Nach Änderungen an Material-Slots: `python3 Tools/Content/generate_game_data.py` (liest `Art/Export/manifest.json`).
 
@@ -40,7 +46,7 @@ blender --background --python Tools/Blender/build_character.py -- --preview Art/
 
 ## Look & Materialien (einmalig)
 1. Editor öffnen → *Tools → Execute Python Script* → `Tools/Unreal/create_horizon_materials.py`.
-2. Erzeugt `/Game/Horizon/Materials/M_HorizonStylized` und `M_HorizonWater`. Das Spiel nutzt sie automatisch: matte Stylized-Oberflächen und transparentes Tiefenwasser mit Schaum. Ohne die Assets laufen engine-eigene Fallbacks (Farbbänder).
+2. Erzeugt `/Game/Horizon/Materials/M_HorizonStylized`, `M_HorizonFoliage`, `M_HorizonEmissive` und `M_HorizonWater`. Das Spiel nutzt sie automatisch: matte Stylized-Oberflächen und transparentes Tiefenwasser mit Schaum. Ohne die Assets laufen engine-eigene Fallbacks (Farbbänder).
 3. Farben, Licht, Wolken und Post-Processing: *Project Settings → Game → Horizon Look*.
 4. Props/Gebäude (Platzhalter aus Grundformen): `Tools/Content/generate_game_data.py` bearbeiten → ausführen → schreibt `Config/DefaultGame.ini`.
 

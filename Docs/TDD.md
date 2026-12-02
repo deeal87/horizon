@@ -114,7 +114,9 @@ Speicherpfad `Saved/SaveGames/Horizon/` (Windows: `%LOCALAPPDATA%/Horizon/Saved/
 - **Identität**: `PersistentPlayerId` = Plattform-ID (Steam) falls verfügbar, sonst Profil-GUID per Login-Option `?HorizonId=`. Wird in `GameMode::InitNewPlayer` vor dem Spawn gesetzt → Spawn direkt an gespeicherter Position.
 - Aussehen: Client sendet `FHorizonAppearance` per Server-RPC → `PlayerState` (repliziert, RepNotify) → Pawn wendet an. Alle Clients sehen individuelle Designs.
 - Replikation:
-  - Inventar: `FFastArraySerializer`, `COND_OwnerOnly`.
+  - Inventar: `FFastArraySerializer` an alle (Koop: Rucksäcke sichtbar). Siedlungslager = Inventar-Komponente am `GameState`.
+  - Wirtschaft (`HorizonEconomy`): Kosten zuerst aus dem Rucksack, Rest aus dem Siedlungslager (alles-oder-nichts, nur Server). Herstellen/Umlagern per Server-RPC am `PlayerController`, geprüft auf Rezept, Station (Gebäude-Typ + Reichweite 6 m) und Bestand.
+  - Tageszeit: nur `TimeBaseHours` + `TimeBaseServerSeconds` repliziert; jede Maschine leitet die Uhrzeit aus der Server-Uhr ab (keine Tick-Replikation). Insel aktualisiert Sonne/Mond/Himmelslicht lokal alle 0,25 s.
   - Ressourcenknoten: Dormancy `DORM_DormantAll`, Flush bei Änderung.
   - Gebäude: repliziert, Dormancy nach Spawn.
   - Insel-Terrain/Umgebung: **nicht repliziert**, deterministisch aus repliziertem Seed auf jeder Maschine erzeugt.

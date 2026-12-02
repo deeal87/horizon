@@ -52,7 +52,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FOnHorizonItemGained, const FGameplayTag& /
 
 /**
  * Resource-pouch inventory: one entry per item type, capped by the item's MaxStack.
- * Server-authoritative, replicated to the owner only (FastArray delta replication).
+ * Server-authoritative, FastArray delta replication to all clients (small payload, shared storage support).
  */
 UCLASS(ClassGroup = (Horizon), meta = (BlueprintSpawnableComponent))
 class HORIZON_API UHorizonInventoryComponent : public UActorComponent

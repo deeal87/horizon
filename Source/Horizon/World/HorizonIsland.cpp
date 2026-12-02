@@ -10,9 +10,11 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/VolumetricCloudComponent.h"
+#include "Core/HorizonGameState.h"
 #include "Core/HorizonVisualSettings.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "TimerManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "World/HorizonVisuals.h"
@@ -131,6 +133,15 @@ AHorizonIsland::AHorizonIsland()
 	Sun->SetDynamicShadowCascades(3);
 	Sun->ContactShadowLength = 0.04f;   // grounds small props and grass
 	Sun->LightSourceAngle = 1.2f;       // slightly softer stylized shadows
+
+	Moon = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Moon"));
+	Moon->SetupAttachment(Terrain);
+	Moon->SetMobility(EComponentMobility::Movable);
+	Moon->SetAtmosphereSunLight(true);
+	Moon->SetAtmosphereSunLightIndex(1);
+	Moon->SetDynamicShadowCascades(2);
+	Moon->LightSourceAngle = 2.5f;
+	Moon->SetVisibility(false);
 
 	Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
 	Atmosphere->SetupAttachment(Terrain);
@@ -475,7 +486,9 @@ void AHorizonIsland::BuildEnvironment()
 
 	Sun->SetIntensity(Look.SunIntensity);
 	Sun->SetLightColor(Look.SunColor);
-	Sun->SetWorldRotation(Look.SunRotation + FRotator(0.f, float(Seed % 60) - 30.f, 0.f));
+	SunYawOffset = float(Seed % 60) - 30.f;
+	Sun->SetWorldRotation(Look.SunRotation + FRotator(0.f, SunYawOffset, 0.f));
+	Moon->SetLightColor(Look.MoonColor);
 	SkyLight->SetIntensity(Look.SkyLightIntensity);
 	SkyLight->RecaptureSky();
 
@@ -502,6 +515,12 @@ void AHorizonIsland::BuildEnvironment()
 	PP.bOverride_MotionBlurAmount = true;
 	PP.MotionBlurAmount = 0.f;
 
+	if (GetWorld()->GetGameState<AHorizonGameState>())
+	{
+		UpdateDayCycle();
+		GetWorldTimerManager().SetTimer(DayCycleTimer, this, &AHorizonIsland::UpdateDayCycle, 0.25f, true);
+	}
+
 	if (!Ocean)
 	{
 		FActorSpawnParameters Params;
@@ -509,4 +528,34 @@ void AHorizonIsland::BuildEnvironment()
 		Ocean = GetWorld()->SpawnActor<AHorizonOceanVolume>(Params);
 		Ocean->SurfaceZ = SeaLevel;
 	}
+}
+
+void AHorizonIsland::UpdateDayCycle()
+{
+	const AHorizonGameState* GS = GetWorld()->GetGameState<AHorizonGameState>();
+	if (!GS)
+	{
+		return;
+	}
+	const UHorizonVisualSettings& Look = UHorizonVisualSettings::Get();
+	const float Hours = GS->GetTimeOfDay();
+	const float Daylight = GS->GetDaylight();
+
+	// Sun rises at 6:00, peaks at noon at the art-directed elevation, sets at 18:00 (15° heading per hour).
+	const float Elevation = FMath::Sin((Hours - 6.f) / 12.f * UE_PI) * FMath::Abs(Look.SunRotation.Pitch);
+	const float Yaw = Look.SunRotation.Yaw + SunYawOffset + (Hours - 12.f) * 15.f;
+	constexpr float Horizon = -3.f; // sun hands over to the moon slightly below the horizon
+
+	Sun->SetVisibility(Elevation > Horizon);
+	Sun->SetWorldRotation(FRotator(-Elevation, Yaw, 0.f));
+	Sun->SetIntensity(Look.SunIntensity * FMath::SmoothStep(Horizon, 10.f, Elevation));
+	Sun->SetLightColor(FMath::Lerp(Look.SunsetColor, Look.SunColor, FMath::SmoothStep(2.f, 30.f, Elevation)));
+
+	Moon->SetVisibility(Elevation <= Horizon);
+	Moon->SetWorldRotation(FRotator(-FMath::Max(-Elevation * 0.8f, 8.f), Yaw + 180.f, 0.f));
+	Moon->SetIntensity(Look.MoonIntensity * FMath::SmoothStep(-Horizon, 12.f, -Elevation));
+
+	SkyLight->SetIntensity(FMath::Lerp(Look.NightSkyLightIntensity, Look.SkyLightIntensity, Daylight));
+	Fog->SetFogInscatteringColor(FMath::Lerp(Look.NightFogColor, Look.FogColor, Daylight));
+	Grading->Settings.AutoExposureBias = FMath::Lerp(Look.NightExposureBias, Look.ExposureBias, Daylight);
 }

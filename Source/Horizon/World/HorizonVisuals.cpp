@@ -15,17 +15,19 @@ UHorizonMaterialLibrary* UHorizonMaterialLibrary::Get(const UObject* WorldContex
 	return World ? World->GetSubsystem<UHorizonMaterialLibrary>() : nullptr;
 }
 
-UMaterialInstanceDynamic* UHorizonMaterialLibrary::GetColorMaterial(const FLinearColor& Color, bool bFoliage)
+UMaterialInstanceDynamic* UHorizonMaterialLibrary::GetColorMaterial(const FLinearColor& Color, EHorizonMaterialKind Kind)
 {
-	const UHorizonVisualSettings& Look = UHorizonVisualSettings::Get();
-	if (!BaseMaterial)
+	if (Masters.IsEmpty())
 	{
-		BaseMaterial = Look.SurfaceMaterial.LoadSynchronous();
-		BaseMaterial = BaseMaterial ? BaseMaterial.Get() : LoadObject<UMaterialInterface>(nullptr, HorizonVisuals::BaseMaterialPath);
-		FoliageBaseMaterial = Look.FoliageMaterial.LoadSynchronous();
+		const UHorizonVisualSettings& Look = UHorizonVisualSettings::Get();
+		UMaterialInterface* Surface = Look.SurfaceMaterial.LoadSynchronous();
+		Surface = Surface ? Surface : LoadObject<UMaterialInterface>(nullptr, HorizonVisuals::BaseMaterialPath);
+		UMaterialInterface* Foliage = Look.FoliageMaterial.LoadSynchronous();
+		UMaterialInterface* Emissive = Look.EmissiveMaterial.LoadSynchronous();
+		Masters = {Surface, Foliage ? Foliage : Surface, Emissive ? Emissive : Surface};
 	}
-	UMaterialInterface* Base = bFoliage && FoliageBaseMaterial ? FoliageBaseMaterial.Get() : BaseMaterial.Get();
-	const uint64 Key = (uint64(Base == FoliageBaseMaterial) << 32) | Color.ToFColor(true).ToPackedRGBA();
+	UMaterialInterface* Base = Masters[uint8(Kind)];
+	const uint64 Key = (uint64(Kind) << 32) | Color.ToFColor(true).ToPackedRGBA();
 	if (TObjectPtr<UMaterialInstanceDynamic>* Found = Cache.Find(Key))
 	{
 		return *Found;
@@ -34,6 +36,13 @@ UMaterialInstanceDynamic* UHorizonMaterialLibrary::GetColorMaterial(const FLinea
 	Mid->SetVectorParameterValue(TEXT("Color"), Color);
 	Cache.Add(Key, Mid);
 	return Mid;
+}
+
+EHorizonMaterialKind UHorizonMaterialLibrary::KindForSlot(FName Slot)
+{
+	const UHorizonVisualSettings& Look = UHorizonVisualSettings::Get();
+	return Look.EmissiveSlots.Contains(Slot) ? EHorizonMaterialKind::Emissive
+		: Look.FoliageSlots.Contains(Slot) ? EHorizonMaterialKind::Foliage : EHorizonMaterialKind::Surface;
 }
 
 UMaterialInstanceDynamic* UHorizonMaterialLibrary::GetWaterMaterial()
@@ -109,13 +118,12 @@ namespace HorizonVisuals
 		{
 			return;
 		}
-		const TArray<FName>& FoliageSlots = UHorizonVisualSettings::Get().FoliageSlots;
 		const TArray<FName> SlotNames = Component->GetMaterialSlotNames();
 		for (int32 Index = 0; Index < Component->GetNumMaterials(); ++Index)
 		{
 			const FName Slot = SlotNames.IsValidIndex(Index) ? SlotNames[Index] : NAME_None;
 			const FHorizonSlotColor* Override = SlotColors.FindByPredicate([&](const FHorizonSlotColor& C) { return C.Slot == Slot; });
-			Component->SetMaterial(Index, Materials->GetColorMaterial(Override ? Override->Color : Default, FoliageSlots.Contains(Slot)));
+			Component->SetMaterial(Index, Materials->GetColorMaterial(Override ? Override->Color : Default, UHorizonMaterialLibrary::KindForSlot(Slot)));
 		}
 	}
 

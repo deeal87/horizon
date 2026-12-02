@@ -40,18 +40,18 @@ Ziel: 45 Minuten Spielzeit, eine vollständige Kette Holz → Bretter → Werkst
 |---|---|---|---|
 | P0 | UE-Build unter Windows verifizieren, Compile-Fixes | 1 | S |
 | P0 | Automation Tests: Save-Roundtrip, Inventar, Bauvalidierung | 1 | M |
-| P0 | Skeletal-Mesh-Basischarakter (eigenes Rig, Blender) + Locomotion-Anims | 1 | L |
+| ✓ | Skeletal-Mesh-Basischarakter (eigenes Rig, Blender) + 11 Animationen – Abnahme in UE 5.8.4 offen | 1 | L |
 | P0 | Editor-Skript `create_horizon_materials.py` in UE 5.8.4 ausführen, Wasser/Look gegen Art Direction abnehmen | 1 | S |
 | ✓ | Blender-Generator für Low-Poly-Props (19 Assets, UCX, Vertexfarben, Varianten) + Unreal-Import + Bodenbewuchs | 2 | L |
 | P1 | Instanced Rendering (HISM) für Ressourcenknoten, sobald Props Einzel-Meshes sind | 2 | M |
 | P1 | Wasser: Wellen-Normals, Uferschaum-Animation, Unterwasser-Postprocess | 2 | M |
 | P2 | Alien-Biom-Kit (Ref. Planeten) und Block-Tech-Kit für Stationen (Ref. Raumfahrt) | 5 | XL |
 | P0 | `UHorizonCustomizationCatalog` (Primary Data Asset) statt Primitive-Proxy | 1 | M |
-| P1 | Crafting-Komponente + Rezepte (datengetrieben) | 2 | M |
+| ✓ | Crafting + Rezepte (datengetrieben): Werkbank, Handwerk, Steinwerkzeuge mit Ernte-Bonus | 2 | M |
 | P1 | Produktionsgebäude mit Zyklus (Sägewerk: Holz → Bretter) | 2 | M |
-| P1 | Gemeinsames Siedlungslager (GameState-Inventar) | 2 | S |
+| ✓ | Gemeinsames Siedlungslager (GameState-Inventar, gespeichert, Bauen/Herstellen bedienen sich daraus) | 2 | S |
 | P1 | Erster Bewohner (StateTree: wohnen, arbeiten, essen) | 2 | L |
-| P1 | Tag/Nacht-Zyklus (Sonnenrotation, gespeichert) | 2 | S |
+| ✓ | Tag/Nacht-Zyklus (Sonne + Mond, Himmelslicht, Belichtung, gespeichert, HUD-Uhr) + Laternen/Feuer mit Licht und Glüh-Material | 2 | S |
 | P1 | Klettern, Tauchen, Gleiten | 2 | L |
 | P1 | Gebäude-Upgrades + Deko-Farbslots | 2 | M |
 | P1 | Stilisiertes Wasser-Material + Vegetation (eigene Assets) | 2 | L |

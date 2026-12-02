@@ -10,7 +10,10 @@ class UMaterialInterface;
 class UMeshComponent;
 class UStaticMeshComponent;
 
-/** Shares one dynamic material per color across all actors in a world (keeps MID count bounded). */
+/** Which master a color material derives from (Horizon Look → Surface/Foliage/EmissiveMaterial). */
+enum class EHorizonMaterialKind : uint8 { Surface, Foliage, Emissive };
+
+/** Shares one dynamic material per color and kind across all actors in a world (keeps MID count bounded). */
 UCLASS()
 class HORIZON_API UHorizonMaterialLibrary : public UWorldSubsystem
 {
@@ -19,8 +22,11 @@ class HORIZON_API UHorizonMaterialLibrary : public UWorldSubsystem
 public:
 	static UHorizonMaterialLibrary* Get(const UObject* WorldContext);
 
-	/** bFoliage → two-sided wind material when available (Horizon Look → FoliageMaterial). */
-	UMaterialInstanceDynamic* GetColorMaterial(const FLinearColor& Color, bool bFoliage = false);
+	/** Falls back to the surface material when the requested master is not configured. */
+	UMaterialInstanceDynamic* GetColorMaterial(const FLinearColor& Color, EHorizonMaterialKind Kind = EHorizonMaterialKind::Surface);
+
+	/** Kind for a mesh material slot name (FoliageSlots / EmissiveSlots). */
+	static EHorizonMaterialKind KindForSlot(FName Slot);
 
 	/** Translucent depth water if the asset exists (see Horizon Look); nullptr otherwise. */
 	UMaterialInstanceDynamic* GetWaterMaterial();
@@ -31,11 +37,9 @@ private:
 
 	bool bWaterResolved = false;
 
+	/** Indexed by EHorizonMaterialKind. */
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInterface> BaseMaterial;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInterface> FoliageBaseMaterial;
+	TArray<TObjectPtr<UMaterialInterface>> Masters;
 
 	UPROPERTY(Transient)
 	TMap<uint64, TObjectPtr<UMaterialInstanceDynamic>> Cache;

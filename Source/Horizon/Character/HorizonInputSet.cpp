@@ -107,5 +107,8 @@ UHorizonInputSet* UHorizonInputSet::CreateDefault(UObject* Outer)
 	S->Emote = MakeAction(S, TEXT("IA_Emote"), EInputActionValueType::Boolean);
 	MapButton(S->Emote, {EKeys::V, EKeys::Gamepad_RightThumbstick});
 
+	S->Crafting = MakeAction(S, TEXT("IA_Crafting"), EInputActionValueType::Boolean);
+	MapButton(S->Crafting, {EKeys::C, EKeys::Gamepad_Special_Left});
+
 	return S;
 }

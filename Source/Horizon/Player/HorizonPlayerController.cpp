@@ -1,7 +1,12 @@
 // HORIZON – Islands of Tomorrow
 #include "Player/HorizonPlayerController.h"
 
+#include "Building/HorizonBuildable.h"
+#include "Character/HorizonCharacter.h"
 #include "Character/HorizonInputSet.h"
+#include "Inventory/HorizonEconomy.h"
+#include "Inventory/HorizonInventoryComponent.h"
+#include "UI/HorizonScreens.h"
 #include "Core/HorizonGameInstance.h"
 #include "Core/HorizonGameMode.h"
 #include "EnhancedInputComponent.h"
@@ -49,6 +54,7 @@ void AHorizonPlayerController::SetupInputComponent()
 	if (UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent))
 	{
 		Input->BindAction(InputSet->Pause, ETriggerEvent::Started, this, &AHorizonPlayerController::TogglePauseMenu);
+		Input->BindAction(InputSet->Crafting, ETriggerEvent::Started, this, &AHorizonPlayerController::OpenHandCrafting);
 	}
 }
 
@@ -113,6 +119,81 @@ void AHorizonPlayerController::TogglePauseMenu()
 	if (UHorizonUISubsystem* UI = ULocalPlayer::GetSubsystem<UHorizonUISubsystem>(GetLocalPlayer()))
 	{
 		UI->TogglePauseMenu();
+	}
+}
+
+void AHorizonPlayerController::OpenCrafting(AActor* Station)
+{
+	if (UHorizonUISubsystem* UI = ULocalPlayer::GetSubsystem<UHorizonUISubsystem>(GetLocalPlayer()); UI && !UI->HasScreens())
+	{
+		UI->PushScreen(HorizonScreens::Crafting(*UI, Station));
+	}
+}
+
+void AHorizonPlayerController::OpenStorage(AActor* StorageActor)
+{
+	if (UHorizonUISubsystem* UI = ULocalPlayer::GetSubsystem<UHorizonUISubsystem>(GetLocalPlayer()); UI && !UI->HasScreens())
+	{
+		UI->PushScreen(HorizonScreens::Storage(*UI, StorageActor));
+	}
+}
+
+bool AHorizonPlayerController::IsNearStation(const AActor* Station, const FGameplayTag& BuildableId) const
+{
+	const AHorizonBuildable* Building = Cast<AHorizonBuildable>(Station);
+	const APawn* MyPawn = GetPawn();
+	return Building && MyPawn && Building->GetBuildableId() == BuildableId
+		&& FVector::Dist(Building->GetActorLocation(), MyPawn->GetActorLocation()) <= StationRange;
+}
+
+void AHorizonPlayerController::ServerCraft_Implementation(FGameplayTag RecipeId, int32 Count, AActor* Station)
+{
+	const FHorizonRecipeDef* Recipe = UHorizonGameData::Get().FindRecipe(RecipeId);
+	AHorizonCharacter* Character = GetPawn<AHorizonCharacter>();
+	if (!Recipe || !Character || (Recipe->Station.IsValid() && !IsNearStation(Station, Recipe->Station)))
+	{
+		return;
+	}
+	int32 Crafted = 0;
+	for (int32 I = 0; I < FMath::Clamp(Count, 1, 20) && HorizonEconomy::Pay(Character, Recipe->Inputs); ++I)
+	{
+		Character->GetInventory()->AddItem(Recipe->Output.ItemId, Recipe->Output.Count, false);
+		++Crafted;
+	}
+	if (Crafted == 0)
+	{
+		ShowToast(LOCTEXT("CraftMissing", "Nicht genug Material"), true);
+		return;
+	}
+	Character->MulticastPlayAction(TEXT("Hammer"));
+	ShowToast(FText::Format(LOCTEXT("Crafted", "{0}× {1} hergestellt"), Crafted * Recipe->Output.Count,
+		UHorizonGameData::Get().GetItemName(Recipe->Output.ItemId)));
+}
+
+void AHorizonPlayerController::ServerTransfer_Implementation(FGameplayTag ItemId, int32 Count, bool bToStorage, AActor* StorageActor)
+{
+	const AHorizonBuildable* Building = Cast<AHorizonBuildable>(StorageActor);
+	const FHorizonBuildableDef* Def = Building ? Building->GetDef() : nullptr;
+	UHorizonInventoryComponent* Pouch = HorizonEconomy::GetPouch(GetPawn());
+	UHorizonInventoryComponent* Storage = HorizonEconomy::GetStorage(this);
+	if (!Def || Def->Use != EHorizonBuildableUse::Storage || !IsNearStation(Building, Building->GetBuildableId()) || !Pouch || !Storage)
+	{
+		return;
+	}
+	UHorizonInventoryComponent* From = bToStorage ? Pouch : Storage;
+	UHorizonInventoryComponent* To = bToStorage ? Storage : Pouch;
+	const int32 Moving = FMath::Min(FMath::Max(Count, 1), From->GetCount(ItemId));
+	if (Moving <= 0)
+	{
+		return;
+	}
+	const int32 Added = To->AddItem(ItemId, Moving, false); // respects MaxStack
+	if (Added > 0)
+	{
+		FHorizonItemStack Moved;
+		Moved.ItemId = ItemId;
+		Moved.Count = Added;
+		From->RemoveItems(MakeArrayView(&Moved, 1));
 	}
 }
 

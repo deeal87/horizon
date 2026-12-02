@@ -5,6 +5,7 @@
 #include "Templates/SharedPointer.h"
 #include "Templates/Function.h"
 
+class AActor;
 class SHorizonScreen;
 class SWidget;
 class UHorizonUISubsystem;
@@ -20,4 +21,8 @@ namespace HorizonScreens
 	TSharedRef<SHorizonScreen> Pause(UHorizonUISubsystem& UI);
 	TSharedRef<SHorizonScreen> Message(UHorizonUISubsystem& UI, const FText& Title, const FText& Body, const FText& ActionLabel, TFunction<void()> Action);
 	TSharedRef<SWidget> HUD(UHorizonUISubsystem& UI);
+
+	/** Station = workbench actor (station + hand recipes) or nullptr (hand recipes only). */
+	TSharedRef<SHorizonScreen> Crafting(UHorizonUISubsystem& UI, AActor* Station);
+	TSharedRef<SHorizonScreen> Storage(UHorizonUISubsystem& UI, AActor* StorageActor);
 }
